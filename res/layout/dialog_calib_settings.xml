@@ -17,27 +17,27 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginEnd="12dp"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tv_calib_dialog_tag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="НАСТРОЙКА АВТОКАЛИБРОВКИ"
-                android:textColor="@color/volt_lime"
+                android:text="Автокалибровка"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp"
-                android:letterSpacing="0.08"
-                android:textStyle="bold" />
+                android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:id="@+id/tv_calib_dialog_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
                 android:text="Адаптация под текущую музыку"
                 android:textColor="@color/text_white"
                 android:textSize="16sp"
-                android:textStyle="bold" />
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
         <TextView
@@ -47,8 +47,8 @@
             android:gravity="center"
             android:background="@drawable/bg_info_button"
             android:text="✕"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
+            android:textColor="@color/text_muted"
+            android:textSize="13sp"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>
@@ -56,23 +56,22 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
         android:background="@color/border_subtle" />
 
     <!-- Mode Selection: Простая vs Глубокая -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="РЕЖИМ АВТОКАЛИБРОВКИ"
+        android:text="Режим замера"
         android:textColor="@color/text_secondary"
-        android:textSize="11sp"
-        android:letterSpacing="0.06"
-        android:textStyle="bold" />
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="40dp"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
@@ -81,13 +80,13 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="8dp"
             android:gravity="center"
             android:background="@drawable/bg_pill_dark"
-            android:text="Простая (10 сек)"
+            android:text="Простая · 10 с"
             android:textColor="@color/text_white"
-            android:textSize="12sp"
-            android:textStyle="bold"
+            android:textSize="13sp"
+            android:fontFamily="sans-serif-medium"
             android:clickable="true"
             android:focusable="true" />
 
@@ -98,10 +97,10 @@
             android:layout_weight="1"
             android:gravity="center"
             android:background="@drawable/bg_pill_dark"
-            android:text="Глубокая (12 полос)"
+            android:text="Глубокая · 12 полос"
             android:textColor="@color/text_white"
-            android:textSize="12sp"
-            android:textStyle="bold"
+            android:textSize="13sp"
+            android:fontFamily="sans-serif-medium"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>
@@ -109,8 +108,8 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
         android:background="@color/border_subtle" />
 
     <!-- Container 1: Простая калибровка -->
@@ -124,146 +123,157 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="КАЛИБРУЕМЫЕ ПАРАМЕТРЫ"
+            android:text="Параметры калибровки"
             android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:letterSpacing="0.06"
-            android:textStyle="bold" />
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
 
-    <!-- Toggle 1: Gains -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        <!-- Toggle 1: Gains -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Чувствительность спектра и полос"
-            android:textColor="@color/text_white"
-            android:textSize="13sp" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Чувствительность спектра и полос"
+                android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif" />
 
-        <com.antigravity.pulselight.ModernSwitch
-            android:id="@+id/switch_calib_gains"
-            android:layout_width="48dp"
-            android:layout_height="28dp" />
+            <com.antigravity.pulselight.ModernSwitch
+                android:id="@+id/switch_calib_gains"
+                android:layout_width="48dp"
+                android:layout_height="28dp" />
+        </LinearLayout>
+
+        <!-- Toggle 2: Thresholds -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Пороги срабатывания полос"
+                android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif" />
+
+            <com.antigravity.pulselight.ModernSwitch
+                android:id="@+id/switch_calib_thresholds"
+                android:layout_width="48dp"
+                android:layout_height="28dp" />
+        </LinearLayout>
+
+        <!-- Toggle 3: Sensitivity -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Чувствительность удара"
+                android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif" />
+
+            <com.antigravity.pulselight.ModernSwitch
+                android:id="@+id/switch_calib_sens"
+                android:layout_width="48dp"
+                android:layout_height="28dp" />
+        </LinearLayout>
+
+        <!-- Toggle 4: Loudness RMS Gate -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Гейт громкости RMS"
+                android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif" />
+
+            <com.antigravity.pulselight.ModernSwitch
+                android:id="@+id/switch_calib_loudness"
+                android:layout_width="48dp"
+                android:layout_height="28dp" />
+        </LinearLayout>
+
+        <!-- Toggle 5: Decay -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Время затухания"
+                android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif" />
+
+            <com.antigravity.pulselight.ModernSwitch
+                android:id="@+id/switch_calib_decay"
+                android:layout_width="48dp"
+                android:layout_height="28dp" />
+        </LinearLayout>
+
+        <!-- Toggle 6: Min Hold Time -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Минимальное время горения"
+                android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif" />
+
+            <com.antigravity.pulselight.ModernSwitch
+                android:id="@+id/switch_calib_min_hold"
+                android:layout_width="48dp"
+                android:layout_height="28dp" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Toggle 2: Thresholds -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Пороги срабатывания полос"
-            android:textColor="@color/text_white"
-            android:textSize="13sp" />
-
-        <com.antigravity.pulselight.ModernSwitch
-            android:id="@+id/switch_calib_thresholds"
-            android:layout_width="48dp"
-            android:layout_height="28dp" />
-    </LinearLayout>
-
-    <!-- Toggle 3: Sensitivity -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Чувствительность удара"
-            android:textColor="@color/text_white"
-            android:textSize="13sp" />
-
-        <com.antigravity.pulselight.ModernSwitch
-            android:id="@+id/switch_calib_sens"
-            android:layout_width="48dp"
-            android:layout_height="28dp" />
-    </LinearLayout>
-
-    <!-- Toggle 4: Loudness RMS Gate -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Гейт громкости RMS"
-            android:textColor="@color/text_white"
-            android:textSize="13sp" />
-
-        <com.antigravity.pulselight.ModernSwitch
-            android:id="@+id/switch_calib_loudness"
-            android:layout_width="48dp"
-            android:layout_height="28dp" />
-    </LinearLayout>
-
-    <!-- Toggle 5: Decay -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Время затухания"
-            android:textColor="@color/text_white"
-            android:textSize="13sp" />
-
-        <com.antigravity.pulselight.ModernSwitch
-            android:id="@+id/switch_calib_decay"
-            android:layout_width="48dp"
-            android:layout_height="28dp" />
-    </LinearLayout>
-
-    <!-- Toggle 6: Min Hold Time -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Мин. время горения"
-            android:textColor="@color/text_white"
-            android:textSize="13sp" />
-
-        <com.antigravity.pulselight.ModernSwitch
-            android:id="@+id/switch_calib_min_hold"
-            android:layout_width="48dp"
-            android:layout_height="28dp" />
-    </LinearLayout>
-    </LinearLayout>
-
-    <!-- Container 2: Глубокая калибровка 30/60 сек -->
+    <!-- Container 2: Глубокая калибровка 30/60 с -->
     <LinearLayout
         android:id="@+id/container_calib_deep"
         android:layout_width="match_parent"
@@ -274,15 +284,14 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ДЛИТЕЛЬНОСТЬ ГЛУБОКОГО ЗАМЕРА"
+            android:text="Длительность замера"
             android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:letterSpacing="0.06"
-            android:textStyle="bold" />
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
             android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
@@ -291,13 +300,13 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="8dp"
                 android:gravity="center"
                 android:background="@drawable/bg_pill_dark"
-                android:text="30 сек • Студийная"
+                android:text="30 с · Студийная"
                 android:textColor="@color/text_white"
-                android:textSize="12sp"
-                android:textStyle="bold"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
                 android:clickable="true"
                 android:focusable="true" />
 
@@ -308,68 +317,70 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:background="@drawable/bg_pill_dark"
-                android:text="60 сек • Концертная"
+                android:text="60 с · Концертная"
                 android:textColor="@color/text_white"
-                android:textSize="12sp"
-                android:textStyle="bold"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
 
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card_dark"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_sub_panel"
             android:padding="12dp"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Особенности глубокого режима:"
+                android:text="Что делает глубокий анализ"
                 android:textColor="@color/text_white"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Выбирает 3–4 независимые роли: бас, мелодия и снейр, хай-хэты"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
-                android:textStyle="bold" />
+                android:fontFamily="sans-serif" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="• Выбирает 3–4 независимые роли: Бас, Мелодия / Снейр и Хай-хэты"
+                android:text="Разводит глифы по разным зонам без наложения и случайного хаоса"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp"
+                android:fontFamily="sans-serif" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="• Разводит глифы по разным зонам без наложения и случайного хаоса"
+                android:layout_marginTop="4dp"
+                android:text="Подбирает пороги до 200% с ограничением вспышек в секунду"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="• Подбирает пороги до 200% с жестким ограничением вспышек в секунду"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp"
+                android:fontFamily="sans-serif" />
         </LinearLayout>
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginBottom="14dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
         android:background="@color/border_subtle" />
 
     <!-- Action Buttons -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="42dp"
+        android:layout_height="44dp"
         android:orientation="horizontal">
 
         <TextView
@@ -379,11 +390,11 @@
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:gravity="center"
-            android:background="@drawable/bg_pill_dark"
+            android:background="@drawable/bg_button_dark"
             android:text="Отмена"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:textStyle="bold"
+            android:textSize="13sp"
+            android:fontFamily="sans-serif-medium"
             android:clickable="true"
             android:focusable="true" />
 
@@ -396,8 +407,8 @@
             android:background="@drawable/bg_pill_lime"
             android:text="Запустить замер"
             android:textColor="@color/text_black"
-            android:textSize="12sp"
-            android:textStyle="bold"
+            android:textSize="13sp"
+            android:fontFamily="sans-serif-medium"
             android:clickable="true"
             android:focusable="true" />
     </LinearLayout>

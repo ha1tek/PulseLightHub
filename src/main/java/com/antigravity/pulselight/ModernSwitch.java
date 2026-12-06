@@ -8,7 +8,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 public class ModernSwitch extends View {
 
@@ -20,18 +19,17 @@ public class ModernSwitch extends View {
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint trackBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
 
     private final RectF trackRect = new RectF();
+    private final RectF borderRect = new RectF();
     private final float density;
 
-    // Colors
-    private static final int COLOR_OFF_TRACK = 0xFF22242D;
-    private static final int COLOR_OFF_BORDER = 0xFF353846;
+    // Graphite hardware switch tokens
+    private static final int COLOR_OFF_TRACK = 0xFF262629;
+    private static final int COLOR_OFF_BORDER = 0x1AEDEDED;
+    private static final int COLOR_THUMB_OFF = 0xFFA1A1A6;
     private static final int DEFAULT_ON_TRACK = 0xFFCCFF00;
     private int mOnColor = DEFAULT_ON_TRACK;
-    private static final int COLOR_THUMB = 0xFFFFFFFF;
-    private static final int COLOR_SHADOW = 0x33000000;
 
     private final ThemeManager.OnThemeChangeListener mThemeListener = (bgColor, accentColor) -> {
         mOnColor = accentColor;
@@ -59,14 +57,11 @@ public class ModernSwitch extends View {
 
         trackPaint.setStyle(Paint.Style.FILL);
         trackBorderPaint.setStyle(Paint.Style.STROKE);
-        trackBorderPaint.setStrokeWidth(1.2f * density);
+        trackBorderPaint.setStrokeWidth(1.0f * density);
         trackBorderPaint.setColor(COLOR_OFF_BORDER);
 
         thumbPaint.setStyle(Paint.Style.FILL);
-        thumbPaint.setColor(COLOR_THUMB);
-
-        shadowPaint.setStyle(Paint.Style.FILL);
-        shadowPaint.setColor(COLOR_SHADOW);
+        thumbPaint.setColor(COLOR_THUMB_OFF);
 
         setClickable(true);
         setFocusable(false);
@@ -114,8 +109,8 @@ public class ModernSwitch extends View {
             }
             float target = checked ? 1.0f : 0.0f;
             animator = ValueAnimator.ofFloat(progress, target);
-            animator.setDuration(200);
-            animator.setInterpolator(new DecelerateInterpolator(1.8f));
+            animator.setDuration(160);
+            animator.setInterpolator(ThemeManager.EASE_OUT);
             animator.addUpdateListener(animation -> {
                 progress = (float) animation.getAnimatedValue();
                 invalidate();
@@ -149,7 +144,7 @@ public class ModernSwitch extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int desiredWidth = Math.round(50 * density);
+        int desiredWidth = Math.round(48 * density);
         int desiredHeight = Math.round(28 * density);
 
         int width = resolveSize(desiredWidth, widthMeasureSpec);
@@ -168,16 +163,23 @@ public class ModernSwitch extends View {
         float radius = h / 2f;
         trackRect.set(0, 0, w, h);
 
-        // 1. Draw Track
+        // 1. Track fill
         int trackColor = blendColors(COLOR_OFF_TRACK, mOnColor, progress);
         trackPaint.setColor(trackColor);
         canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
 
+        // 2. Crisp hairline border on OFF state (fades out cleanly as track activates)
+        float borderAlpha = (1.0f - progress) * Color.alpha(COLOR_OFF_BORDER);
+        if (borderAlpha > 1f) {
+            float halfStroke = 0.5f * density;
+            borderRect.set(halfStroke, halfStroke, w - halfStroke, h - halfStroke);
+            trackBorderPaint.setColor(Color.argb(Math.round(borderAlpha), 0xED, 0xED, 0xED));
+            canvas.drawRoundRect(borderRect, radius - halfStroke, radius - halfStroke, trackBorderPaint);
+        }
 
-
-        // 3. Thumb Geometry
-        float padding = 3.0f * density;
-        float thumbDiameter = h - (padding * 2f);
+        // 3. Thumb geometry (4dp inset, zero drop shadow)
+        float padding = 4.0f * density;
+        float thumbDiameter = Math.max(8f * density, h - (padding * 2f));
         float thumbRadius = thumbDiameter / 2f;
 
         float startX = padding + thumbRadius;
@@ -185,11 +187,8 @@ public class ModernSwitch extends View {
         float currentThumbCenterX = startX + (endX - startX) * progress;
         float centerY = h / 2f;
 
-        // 4. Subtle Drop Shadow for physical depth
-        float shadowOffsetY = 1.0f * density;
-        canvas.drawCircle(currentThumbCenterX, centerY + shadowOffsetY, thumbRadius, shadowPaint);
-
-        // 5. Crisp Pure White Thumb
+        int onThumbColor = ThemeManager.getContrastTextColor(mOnColor);
+        thumbPaint.setColor(blendColors(COLOR_THUMB_OFF, onThumbColor, progress));
         canvas.drawCircle(currentThumbCenterX, centerY, thumbRadius, thumbPaint);
     }
 

@@ -21,6 +21,7 @@ public class ColorWheelView extends View {
 
     private Paint mWheelPaint;
     private Paint mThumbFillPaint;
+    private Paint mThumbInnerStrokePaint;
     private Paint mThumbStrokePaint;
 
     private int mSelectedColor = 0xFF71BBFF; // Default Realme GT Blue
@@ -95,6 +96,7 @@ public class ColorWheelView extends View {
     }
 
     private void init() {
+        float density = getResources().getDisplayMetrics().density;
         mWheelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mWheelPaint.setStyle(Paint.Style.STROKE);
         mWheelPaint.setDither(true);
@@ -102,11 +104,15 @@ public class ColorWheelView extends View {
         mThumbFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mThumbFillPaint.setStyle(Paint.Style.FILL);
 
+        mThumbInnerStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mThumbInnerStrokePaint.setStyle(Paint.Style.STROKE);
+        mThumbInnerStrokePaint.setStrokeWidth(1.5f * density);
+        mThumbInnerStrokePaint.setColor(0xFF141415);
+
         mThumbStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mThumbStrokePaint.setStyle(Paint.Style.STROKE);
-        mThumbStrokePaint.setStrokeWidth(3.5f * getResources().getDisplayMetrics().density);
-        mThumbStrokePaint.setColor(Color.WHITE);
-        mThumbStrokePaint.setShadowLayer(4f * getResources().getDisplayMetrics().density, 0, 1.5f * getResources().getDisplayMetrics().density, 0x88000000);
+        mThumbStrokePaint.setStrokeWidth(2.5f * density);
+        mThumbStrokePaint.setColor(0xFFEDEDED);
 
         mAngle = findAngleForColor(mSelectedColor);
     }
@@ -246,7 +252,9 @@ public class ColorWheelView extends View {
         mThumbFillPaint.setColor(mSelectedColor);
         canvas.drawCircle(thumbX, thumbY, thumbRadius, mThumbFillPaint);
 
-        // Crisp white ring outline
+        // Crisp double-ring hardware bezel (legible over white and saturated hues)
+        float density = getResources().getDisplayMetrics().density;
+        canvas.drawCircle(thumbX, thumbY, thumbRadius - 1.5f * density, mThumbInnerStrokePaint);
         canvas.drawCircle(thumbX, thumbY, thumbRadius, mThumbStrokePaint);
     }
 

@@ -1,29 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Backgrounds -->
+    <!-- Graphite Neutral Ramp (Hardware Studio) -->
     <color name="black">#000000</color>
-    <color name="bg_dark">#0B0C0E</color>
-    <color name="surface_card">#16171B</color>
-    <color name="surface_card_alt">#1D1E24</color>
-    <color name="surface_search">#16171B</color>
-    <color name="border_subtle">#262831</color>
-    <color name="border_pill">#2E313D</color>
+    <color name="bg_deepest">#0F0F10</color>
+    <color name="bg_dark">#141415</color>
+    <color name="surface_card">#19191B</color>
+    <color name="surface_card_alt">#232325</color>
+    <color name="surface_pressed">#2B2B2E</color>
+    <color name="surface_search">#19191B</color>
 
-    <!-- Default Brand Accent Fallback (Neon Lime #CCFF00) -->
+    <!-- Quiet Hairlines (Primary Text #EDEDED at 8% and 14%) -->
+    <color name="border_subtle">#14EDEDED</color>
+    <color name="border_strong">#24EDEDED</color>
+    <color name="border_pill">#1AEDEDED</color>
+
+    <!-- Default Accent Fallback -->
     <color name="brand_blue">#CCFF00</color>
     <color name="volt_lime">#CCFF00</color>
     <color name="accent_cyan">#00F0FF</color>
 
-    <!-- Typography -->
-    <color name="text_black">#0C101A</color>
-    <color name="text_white">#F5F6F8</color>
-    <color name="text_secondary">#8E909A</color>
-    <color name="text_muted">#5A5D69</color>
-    <color name="text_hint">#555866</color>
+    <!-- Three Text Roles + Contrast Ink -->
+    <color name="text_black">#141415</color>
+    <color name="text_white">#EDEDED</color>
+    <color name="text_secondary">#A1A1A6</color>
+    <color name="text_muted">#85858B</color>
+    <color name="text_hint">#85858B</color>
 
-    <!-- System / Status -->
-    <color name="status_green">#10B981</color>
-    <color name="status_red">#FF453A</color>
-    <color name="badge_red_bg">#321516</color>
-    <color name="badge_red_border">#5E2023</color>
+    <!-- Semantic Status Colors (Toned for Dark Graphite) -->
+    <color name="status_green">#4CC38A</color>
+    <color name="status_red">#E5484D</color>
+    <color name="badge_red_bg">#241617</color>
+    <color name="badge_red_border">#4D2325</color>
 </resources>

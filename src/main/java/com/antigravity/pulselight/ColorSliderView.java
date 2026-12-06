@@ -12,7 +12,6 @@ import android.util.AttributeSet;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 public class ColorSliderView extends View {
 
@@ -126,10 +125,11 @@ public class ColorSliderView extends View {
 
     private final Paint mSegmentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mInnerRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final RectF mSegRect = new RectF();
+    private final RectF mInnerRect = new RectF();
     private final float[] mAnimFractions = new float[ITEMS.length];
     private ValueAnimator mAnimator = null;
 
@@ -152,20 +152,20 @@ public class ColorSliderView extends View {
     }
 
     private void init(Context context) {
-        setLayerType(LAYER_TYPE_SOFTWARE, null);
-
         mSegmentPaint.setStyle(Paint.Style.FILL);
 
-        mBorderPaint.setStyle(Paint.Style.STROKE);
         float density = getResources().getDisplayMetrics().density;
-        mBorderPaint.setStrokeWidth(1.2f * density);
-        mBorderPaint.setColor(0x33FFFFFF);
+        mBorderPaint.setStyle(Paint.Style.STROKE);
+        mBorderPaint.setStrokeWidth(1.0f * density);
+        mBorderPaint.setColor(0x1FEDEDED);
+
+        mInnerRingPaint.setStyle(Paint.Style.STROKE);
+        mInnerRingPaint.setStrokeWidth(1.5f * density);
+        mInnerRingPaint.setColor(0xFF141415);
 
         mHighlightPaint.setStyle(Paint.Style.STROKE);
-        mHighlightPaint.setStrokeWidth(2.5f * density);
-        mHighlightPaint.setColor(Color.WHITE);
-
-        mShadowPaint.setStyle(Paint.Style.FILL);
+        mHighlightPaint.setStrokeWidth(2.0f * density);
+        mHighlightPaint.setColor(0xFFEDEDED);
 
         mSelectedIndex = 7; // Голубой
         mSelectedColor = ITEMS[mSelectedIndex].id;
@@ -244,8 +244,8 @@ public class ColorSliderView extends View {
         final float startNew = mAnimFractions[newIndex];
 
         mAnimator = ValueAnimator.ofFloat(0f, 1f);
-        mAnimator.setDuration(180);
-        mAnimator.setInterpolator(new DecelerateInterpolator(1.6f));
+        mAnimator.setDuration(160);
+        mAnimator.setInterpolator(ThemeManager.EASE_OUT);
         mAnimator.addUpdateListener(animation -> {
             float t = (float) animation.getAnimatedValue();
             for (int i = 0; i < ITEMS.length; i++) {
@@ -273,7 +273,7 @@ public class ColorSliderView extends View {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         float density = getResources().getDisplayMetrics().density;
         float padY = 4f * density;
-        float gapY = 6f * density;
+        float gapY = 8f * density;
         float tileH = 36f * density;
         int desiredHeight = Math.round(2 * padY + mRows * tileH + (mRows - 1) * gapY);
 
@@ -303,8 +303,8 @@ public class ColorSliderView extends View {
         float density = getResources().getDisplayMetrics().density;
         float padX = 2f * density;
         float padY = 4f * density;
-        float gapX = 6f * density;
-        float gapY = 6f * density;
+        float gapX = 8f * density;
+        float gapY = 8f * density;
 
         float availableW = w - 2 * padX - (COLS - 1) * gapX;
         float segW = availableW / COLS;
@@ -314,14 +314,12 @@ public class ColorSliderView extends View {
 
         float baseCorner = 8f * density;
 
-        // 1. Draw non-selected segments first
         for (int i = 0; i < count; i++) {
             if (i == mSelectedIndex) continue;
             float f = mAnimFractions[i];
             drawTile(canvas, i, f, padX, padY, gapX, gapY, segW, segH, baseCorner, density);
         }
 
-        // 2. Draw selected segment on top with elevated pop and highlight
         if (mSelectedIndex < count) {
             float selectedF = mAnimFractions[mSelectedIndex];
             drawTile(canvas, mSelectedIndex, selectedF, padX, padY, gapX, gapY, segW, segH, baseCorner, density);
@@ -339,17 +337,9 @@ public class ColorSliderView extends View {
         float right = left + segW;
         float bottom = top + segH;
 
-        float expand = 1.5f * density * f;
+        float expand = 1.0f * density * f;
         mSegRect.set(left - expand, top - expand, right + expand, bottom + expand);
 
-        // Soft elevated drop shadow under active tile
-        if (f > 0.05f) {
-            mShadowPaint.setColor(Color.argb((int) (80 * f), 0, 0, 0));
-            mShadowPaint.setShadowLayer(6f * density * f, 0, 2f * density * f, 0x99000000);
-            canvas.drawRoundRect(mSegRect, baseCorner, baseCorner, mShadowPaint);
-        }
-
-        // Body: Gradient or Solid Color
         ColorItem item = ITEMS[index];
         if (item.isGradient) {
             LinearGradient grad = new LinearGradient(
@@ -366,12 +356,16 @@ public class ColorSliderView extends View {
         canvas.drawRoundRect(mSegRect, baseCorner, baseCorner, mSegmentPaint);
         mSegmentPaint.setShader(null);
 
-        // Crisp white elevated highlight on active popped tile
         if (f > 0.05f) {
+            float inset = 2.0f * density;
+            mInnerRect.set(mSegRect.left + inset, mSegRect.top + inset, mSegRect.right - inset, mSegRect.bottom - inset);
+            mInnerRingPaint.setAlpha((int) (220 * f));
+            canvas.drawRoundRect(mInnerRect, Math.max(4f * density, baseCorner - inset), Math.max(4f * density, baseCorner - inset), mInnerRingPaint);
+
             mHighlightPaint.setAlpha((int) (255 * f));
-            mHighlightPaint.setStrokeWidth(2.2f * density);
-            mHighlightPaint.setShadowLayer(4f * density * f, 0, 1.5f * density, 0x66000000);
             canvas.drawRoundRect(mSegRect, baseCorner, baseCorner, mHighlightPaint);
+        } else {
+            canvas.drawRoundRect(mSegRect, baseCorner, baseCorner, mBorderPaint);
         }
     }
 
@@ -416,8 +410,8 @@ public class ColorSliderView extends View {
         float density = getResources().getDisplayMetrics().density;
         float padX = 2f * density;
         float padY = 4f * density;
-        float gapX = 6f * density;
-        float gapY = 6f * density;
+        float gapX = 8f * density;
+        float gapY = 8f * density;
 
         float availableW = w - 2 * padX - (COLS - 1) * gapX;
         float segW = availableW / COLS;

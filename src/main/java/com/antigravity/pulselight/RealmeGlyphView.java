@@ -14,8 +14,6 @@ import android.util.AttributeSet;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
 
 public class RealmeGlyphView extends View {
 
@@ -106,47 +104,47 @@ public class RealmeGlyphView extends View {
 
         mChassisBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mChassisBgPaint.setStyle(Paint.Style.FILL);
-        mChassisBgPaint.setColor(Color.parseColor("#0C0E14"));
+        mChassisBgPaint.setColor(0xFF101012);
 
         mChassisBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mChassisBorderPaint.setStyle(Paint.Style.STROKE);
-        mChassisBorderPaint.setStrokeWidth(1.8f);
-        mChassisBorderPaint.setColor(Color.parseColor("#1B202A"));
+        mChassisBorderPaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
+        mChassisBorderPaint.setColor(0x1CEDEDED);
 
         mCarbonStripePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mCarbonStripePaint.setStyle(Paint.Style.STROKE);
-        mCarbonStripePaint.setStrokeWidth(1.2f);
-        mCarbonStripePaint.setColor(Color.parseColor("#141822"));
+        mCarbonStripePaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
+        mCarbonStripePaint.setColor(0xFF18181B);
 
         mBadgeFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBadgeFillPaint.setStyle(Paint.Style.FILL);
-        mBadgeFillPaint.setColor(Color.parseColor("#12151D"));
+        mBadgeFillPaint.setColor(0xFF161618);
 
         mBadgeStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBadgeStrokePaint.setStyle(Paint.Style.STROKE);
-        mBadgeStrokePaint.setStrokeWidth(1.5f);
-        mBadgeStrokePaint.setColor(Color.parseColor("#262E3D"));
+        mBadgeStrokePaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
+        mBadgeStrokePaint.setColor(0x1AEDEDED);
 
         mSnapdragonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mSnapdragonPaint.setStyle(Paint.Style.STROKE);
-        mSnapdragonPaint.setStrokeWidth(2.2f);
-        mSnapdragonPaint.setColor(Color.parseColor("#3B455B"));
+        mSnapdragonPaint.setStrokeWidth(2.0f);
+        mSnapdragonPaint.setColor(0xFF3A3A40);
 
         mWatermarkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mWatermarkPaint.setColor(Color.parseColor("#222836"));
-        mWatermarkPaint.setLetterSpacing(0.14f);
+        mWatermarkPaint.setColor(0xFF28282C);
+        mWatermarkPaint.setLetterSpacing(0.10f);
         mWatermarkPaint.setTextSize(22f);
 
         mBracketPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBracketPaint.setStyle(Paint.Style.FILL);
-        mBracketPaint.setColor(Color.parseColor("#080A0E"));
+        mBracketPaint.setColor(0xFF161619);
 
         // Off-state dark frosted diffuser track
         mTrackOffPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mTrackOffPaint.setStyle(Paint.Style.STROKE);
         mTrackOffPaint.setStrokeCap(Paint.Cap.ROUND);
         mTrackOffPaint.setStrokeJoin(Paint.Join.ROUND);
-        mTrackOffPaint.setColor(Color.parseColor("#1C202C"));
+        mTrackOffPaint.setColor(0xFF242428);
 
         // Lit glowing paints
         mHaloGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -167,8 +165,8 @@ public class RealmeGlyphView extends View {
 
         mNfcCoilPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mNfcCoilPaint.setStyle(Paint.Style.STROKE);
-        mNfcCoilPaint.setStrokeWidth(1.2f);
-        mNfcCoilPaint.setColor(Color.parseColor("#181E29"));
+        mNfcCoilPaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
+        mNfcCoilPaint.setColor(0xFF1B1B1F);
 
         updateColorsFromManager();
     }
@@ -350,7 +348,7 @@ public class RealmeGlyphView extends View {
             }
             mAnimA = ValueAnimator.ofFloat(mIntensityA, targetIntensity);
             mAnimA.setDuration(durationMs);
-            mAnimA.setInterpolator(new DecelerateInterpolator());
+            mAnimA.setInterpolator(ThemeManager.EASE_OUT);
             mAnimA.addUpdateListener(a -> {
                 mIntensityA = (float) a.getAnimatedValue();
                 postInvalidateOnAnimation();
@@ -365,7 +363,7 @@ public class RealmeGlyphView extends View {
             }
             mAnimB = ValueAnimator.ofFloat(mIntensityB, targetIntensity);
             mAnimB.setDuration(durationMs);
-            mAnimB.setInterpolator(new DecelerateInterpolator());
+            mAnimB.setInterpolator(ThemeManager.EASE_OUT);
             mAnimB.addUpdateListener(a -> {
                 mIntensityB = (float) a.getAnimatedValue();
                 postInvalidateOnAnimation();
@@ -380,7 +378,7 @@ public class RealmeGlyphView extends View {
             }
             mAnimC = ValueAnimator.ofFloat(mIntensityC, targetIntensity);
             mAnimC.setDuration(durationMs);
-            mAnimC.setInterpolator(new DecelerateInterpolator());
+            mAnimC.setInterpolator(ThemeManager.EASE_OUT);
             mAnimC.addUpdateListener(a -> {
                 mIntensityC = (float) a.getAnimatedValue();
                 postInvalidateOnAnimation();
@@ -395,7 +393,7 @@ public class RealmeGlyphView extends View {
             }
             mAnimD = ValueAnimator.ofFloat(mIntensityD, targetIntensity);
             mAnimD.setDuration(durationMs);
-            mAnimD.setInterpolator(new DecelerateInterpolator());
+            mAnimD.setInterpolator(ThemeManager.EASE_OUT);
             mAnimD.addUpdateListener(a -> {
                 mIntensityD = (float) a.getAnimatedValue();
                 postInvalidateOnAnimation();
@@ -531,9 +529,11 @@ public class RealmeGlyphView extends View {
 
         if (mCardBounds.isEmpty()) return;
 
-        // 1. Transparent Camera Glass Window (Dark Metallic Base)
-        canvas.drawRoundRect(mCardBounds, 24f, 24f, mChassisBgPaint);
-        canvas.drawRoundRect(mCardBounds, 24f, 24f, mChassisBorderPaint);
+        // 1. Transparent Camera Glass Window (Smoked Graphite Hardware Backplate)
+        float glassDensity = getResources().getDisplayMetrics().density;
+        float glassRadius = (mIsMiniPreview ? 10f : 16f) * glassDensity;
+        canvas.drawRoundRect(mCardBounds, glassRadius, glassRadius, mChassisBgPaint);
+        canvas.drawRoundRect(mCardBounds, glassRadius, glassRadius, mChassisBorderPaint);
 
         if (mDeviceModel == DeviceModelManager.MODEL_GT_NEO_5) {
             // 2. NFC coil concentric rounded rectangles on glass (subtle)

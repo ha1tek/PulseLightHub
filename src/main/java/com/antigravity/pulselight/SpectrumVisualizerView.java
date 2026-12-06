@@ -32,7 +32,7 @@ public class SpectrumVisualizerView extends View {
     private final float[] mNarrowHitFlash = new float[4];
     private final float[] mNarrowThresholds = new float[]{0.52f, 0.48f, 0.48f, 0.48f};
     private final boolean[] mNarrowEnabled = new boolean[]{true, true, true, true};
-    private static final String[] NARROW_LABELS = new String[]{"SUB", "KICK", "SNARE", "TREB"};
+    private static final String[] NARROW_LABELS = new String[]{"Sub", "Kick", "Snare", "Treb"};
 
     // Wide 12 bands (Musical Logarithmic Scale 22 Hz - 16.5 kHz)
     private final float[] mWideLevels = new float[12];
@@ -49,7 +49,9 @@ public class SpectrumVisualizerView extends View {
 
     // Drawing objects
     private Paint mBarPaint;
+    private Paint mDisabledBarPaint;
     private Paint mBgBarPaint;
+    private Paint mGridPaint;
     private Paint mCurvePaint;
     private Paint mTextPaint;
     private Paint mHighlightPaint;
@@ -94,44 +96,55 @@ public class SpectrumVisualizerView extends View {
     private void init() {
         float density = getResources().getDisplayMetrics().density;
         mBarColor = ThemeManager.getAccentColor(getContext());
+
         mBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBarPaint.setStyle(Paint.Style.FILL);
         mBarPaint.setColor(mBarColor);
 
+        mDisabledBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mDisabledBarPaint.setStyle(Paint.Style.FILL);
+        mDisabledBarPaint.setColor(0xFF343439);
+
         mBgBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBgBarPaint.setStyle(Paint.Style.FILL);
-        mBgBarPaint.setColor(Color.parseColor("#151821"));
+        mBgBarPaint.setColor(0xFF202023);
+
+        mGridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mGridPaint.setStyle(Paint.Style.STROKE);
+        mGridPaint.setStrokeWidth(1.0f * density);
+        mGridPaint.setColor(0x10EDEDED);
 
         mCurvePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mCurvePaint.setStyle(Paint.Style.STROKE);
-        mCurvePaint.setStrokeWidth(2.8f * density);
-        mCurvePaint.setColor(Color.WHITE);
+        mCurvePaint.setStrokeWidth(1.6f * density);
+        mCurvePaint.setColor(mBarColor);
         mCurvePaint.setStrokeCap(Paint.Cap.ROUND);
         mCurvePaint.setStrokeJoin(Paint.Join.ROUND);
 
         mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mTextPaint.setColor(Color.parseColor("#8E909A"));
+        mTextPaint.setColor(0xFF85858B);
+        mTextPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
         mTextPaint.setTextAlign(Paint.Align.CENTER);
-        mTextPaint.setLetterSpacing(0.06f);
+        mTextPaint.setLetterSpacing(0.0f);
 
         mHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mHighlightPaint.setStyle(Paint.Style.STROKE);
-        mHighlightPaint.setStrokeWidth(2f * density);
-        mHighlightPaint.setColor(Color.WHITE);
+        mHighlightPaint.setStrokeWidth(1.25f * density);
+        mHighlightPaint.setColor(0xFFEDEDED);
 
         mHitFlashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mHitFlashPaint.setStyle(Paint.Style.FILL);
-        mHitFlashPaint.setColor(Color.WHITE);
+        mHitFlashPaint.setColor(0xFFEDEDED);
 
         mPeakPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mPeakPaint.setStyle(Paint.Style.FILL);
-        mPeakPaint.setColor(Color.WHITE);
+        mPeakPaint.setColor(0xFFEDEDED);
 
         mThreshPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mThreshPaint.setStyle(Paint.Style.STROKE);
-        mThreshPaint.setStrokeWidth(1.6f * density);
+        mThreshPaint.setStrokeWidth(1.5f * density);
         mThreshPaint.setStrokeCap(Paint.Cap.ROUND);
-        mThreshPaint.setColor(Color.WHITE);
+        mThreshPaint.setColor(0xFFEDEDED);
     }
 
     public void setOnBandSelectedListener(OnBandSelectedListener listener) {
@@ -337,17 +350,17 @@ public class SpectrumVisualizerView extends View {
         float[] hitFlashes = isWide ? mWideHitFlash : mNarrowHitFlash;
         float[] thresholds = isWide ? mWideThresholds : mNarrowThresholds;
 
-        float totalSpace = w * 0.92f;
+        float totalSpace = w * 0.94f;
         float stepX = totalSpace / count;
-        float barWidth = stepX * (isWide ? 0.60f : 0.72f);
+        float barWidth = stepX * (isWide ? 0.58f : 0.70f);
         float startX = (w - totalSpace) / 2f + (stepX - barWidth) / 2f;
+        float barRadius = 4f * density;
 
-        mTextPaint.setTextSize((isWide ? 8.2f : 11.5f) * getResources().getDisplayMetrics().scaledDensity);
+        mTextPaint.setTextSize((isWide ? 9.0f : 11.5f) * getResources().getDisplayMetrics().scaledDensity);
 
         boolean needRedraw = false;
 
-        // Auto-headroom scaling for thresholds above 100% (up to 200% WYSIWYG):
-        // Keeps bars & white threshold lines 100% proportional so dragging 100%..200% stays visible!
+        // Auto-headroom scaling for thresholds above 100% (up to 200% WYSIWYG)
         float maxScaledThresh = 0f;
         if (mShowThresholds) {
             for (int i = 0; i < count; i++) {
@@ -388,11 +401,19 @@ public class SpectrumVisualizerView extends View {
             }
         }
 
+        // Calibrated muted studio grid lines at 25%, 50%, 75%
+        float gridLeft = startX;
+        float gridRight = startX + (count - 1) * stepX + barWidth;
+        for (int g = 1; g <= 3; g++) {
+            float gy = barBottom - (barMaxHeight * (g * 0.25f));
+            canvas.drawLine(gridLeft, gy, gridRight, gy, mGridPaint);
+        }
+
         // Subtle 100% reference horizon when overdrive headroom (> 100%) is active
         if (viewScale > 1.05f) {
             float y100 = barBottom - ((1.0f / viewScale) * barMaxHeight);
-            mThreshPaint.setAlpha(45);
-            canvas.drawLine(startX, y100, startX + (count - 1) * stepX + barWidth, y100, mThreshPaint);
+            mThreshPaint.setAlpha(55);
+            canvas.drawLine(gridLeft, y100, gridRight, y100, mThreshPaint);
         }
 
         float[] curveX = new float[count];
@@ -409,62 +430,60 @@ public class SpectrumVisualizerView extends View {
             curveY[i] = Math.max(16f, barTop);
 
             boolean isColEnabled = isWide ? mWideEnabled[i] : mNarrowEnabled[i];
-            if (!isColEnabled) {
-                mBgBarPaint.setAlpha(55);
-                mBarPaint.setAlpha(115);
-                mTextPaint.setAlpha(105);
-            } else {
-                mBgBarPaint.setAlpha(255);
-                mBarPaint.setAlpha(255);
-                mTextPaint.setAlpha(255);
-            }
+            boolean isSelected = (i == mSelectedBand);
 
             // Background slot
+            mBgBarPaint.setAlpha(isColEnabled ? 255 : 110);
             mBarRect.set(barLeft, barBottom - barMaxHeight, barRight, barBottom);
-            canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mBgBarPaint);
+            canvas.drawRoundRect(mBarRect, barRadius, barRadius, mBgBarPaint);
 
-            // Active bar
+            // Active bar (quiet graphite if disabled, restrained 85% alpha if enabled, 100% if selected)
             if (scaledLevel > 0.015f) {
                 mBarRect.set(barLeft, barTop, barRight, barBottom);
-                canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mBarPaint);
+                if (!isColEnabled) {
+                    canvas.drawRoundRect(mBarRect, barRadius, barRadius, mDisabledBarPaint);
+                } else {
+                    mBarPaint.setAlpha(isSelected ? 255 : 215);
+                    canvas.drawRoundRect(mBarRect, barRadius, barRadius, mBarPaint);
+                }
             }
 
-            // Live hit flash overlay on trigger moment (shows exactly which band triggered the glyph!)
+            // Live hit flash overlay on trigger moment
             if (isColEnabled && hitFlashes[i] > 0.02f) {
-                mHitFlashPaint.setAlpha((int) (195 * hitFlashes[i]));
-                float flashTop = Math.min(barTop, barBottom - Math.max(8f * density, scaledLevel * barMaxHeight));
+                mHitFlashPaint.setAlpha((int) (180 * hitFlashes[i]));
+                float flashTop = Math.min(barTop, barBottom - Math.max(6f * density, scaledLevel * barMaxHeight));
                 mBarRect.set(barLeft, flashTop, barRight, barBottom);
-                canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mHitFlashPaint);
+                canvas.drawRoundRect(mBarRect, barRadius, barRadius, mHitFlashPaint);
             }
 
-            // Floating Avee-style peak cap
+            // Floating precision peak cap
             if (isColEnabled && peaks[i] > 0.04f) {
                 float peakY = barBottom - (peaks[i] * barMaxHeight);
-                float capH = 2.4f * density;
-                mPeakPaint.setAlpha(hitFlashes[i] > 0.1f ? 255 : 190);
+                float capH = 2.0f * density;
+                mPeakPaint.setAlpha(hitFlashes[i] > 0.1f ? 255 : 185);
                 mBarRect.set(barLeft + 1f * density, Math.max(16f, peakY - capH), barRight - 1f * density, Math.max(16f + capH, peakY));
-                canvas.drawRoundRect(mBarRect, 1.5f * density, 1.5f * density, mPeakPaint);
+                canvas.drawRoundRect(mBarRect, 1.0f * density, 1.0f * density, mPeakPaint);
             }
 
-            // WYSIWYG Threshold marker line (uses exact same mVisualGain / viewScale as the bar!)
+            // WYSIWYG Threshold marker line
             if (mShowThresholds && isColEnabled) {
                 float tVal = Math.max(0.02f, Math.min(0.98f, (thresholds[i] * mVisualGain) / viewScale));
                 float ty = barBottom - (tVal * barMaxHeight);
-                mThreshPaint.setAlpha(i == mSelectedBand ? 240 : 105);
+                mThreshPaint.setAlpha(isSelected ? 245 : 110);
                 canvas.drawLine(barLeft + 1.5f * density, ty, barRight - 1.5f * density, ty, mThreshPaint);
             }
 
-            // Selected band frame
-            if (i == mSelectedBand) {
-                mHighlightPaint.setAlpha(isColEnabled ? 255 : 80);
+            // Selected band hairline frame (nested radius: 4dp bar + 2dp inset = 6dp)
+            if (isSelected) {
+                mHighlightPaint.setAlpha(isColEnabled ? 220 : 95);
                 mBarRect.set(barLeft - 2f * density, barBottom - barMaxHeight - 2f * density,
                         barRight + 2f * density, barBottom + 2f * density);
-                canvas.drawRoundRect(mBarRect, 8f * density, 8f * density, mHighlightPaint);
+                canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mHighlightPaint);
                 mHighlightPaint.setAlpha(255);
             }
 
-            mTextPaint.setColor(i == mSelectedBand ? Color.WHITE : Color.parseColor("#8E909A"));
-            if (!isColEnabled) mTextPaint.setAlpha(50);
+            mTextPaint.setColor(isSelected ? 0xFFEDEDED : 0xFF85858B);
+            mTextPaint.setAlpha(isColEnabled ? 255 : 105);
             canvas.drawText(labels[i], cx, h - 4f, mTextPaint);
         }
         mBgBarPaint.setAlpha(255);
@@ -489,7 +508,7 @@ public class SpectrumVisualizerView extends View {
                 mSplinePath.cubicTo(cx1, cy1, cx2, cy2, x2, y2);
             }
 
-            mCurvePaint.setAlpha(155);
+            mCurvePaint.setAlpha(135);
             canvas.drawPath(mSplinePath, mCurvePaint);
             mCurvePaint.setAlpha(255);
         }

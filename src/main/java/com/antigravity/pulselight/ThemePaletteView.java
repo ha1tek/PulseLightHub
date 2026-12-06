@@ -3,14 +3,11 @@ package com.antigravity.pulselight;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 public class ThemePaletteView extends View {
 
@@ -27,7 +24,6 @@ public class ThemePaletteView extends View {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mIndicatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF mItemRect = new RectF();
 
     public ThemePaletteView(Context context) {
         super(context);
@@ -46,11 +42,12 @@ public class ThemePaletteView extends View {
 
     private void init() {
         mStrokePaint.setStyle(Paint.Style.STROKE);
-        mStrokePaint.setColor(0xFF2C3242);
-        mStrokePaint.setStrokeWidth(dp(1.5f));
+        mStrokePaint.setColor(0x24EDEDED);
+        mStrokePaint.setStrokeWidth(dp(1.0f));
 
         mIndicatorPaint.setStyle(Paint.Style.STROKE);
-        mIndicatorPaint.setStrokeWidth(dp(2.5f));
+        mIndicatorPaint.setStrokeWidth(dp(1.5f));
+        mIndicatorPaint.setColor(0xFFEDEDED);
     }
 
     public void setOptions(ThemeManager.ColorOption[] options, int selectedColor) {
@@ -89,8 +86,8 @@ public class ThemePaletteView extends View {
         mSelectedIndex = newIndex;
 
         ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(180);
-        anim.setInterpolator(new DecelerateInterpolator());
+        anim.setDuration(160);
+        anim.setInterpolator(ThemeManager.EASE_OUT);
         anim.addUpdateListener(animation -> {
             float v = (float) animation.getAnimatedValue();
             if (oldIndex >= 0 && oldIndex < mAnimScales.length) {
@@ -107,7 +104,7 @@ public class ThemePaletteView extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
-        int desiredHeight = (int) dp(52);
+        int desiredHeight = (int) dp(44);
         int heightMode = MeasureSpec.getMode(heightMeasureSpec);
         int heightSize = MeasureSpec.getSize(heightMeasureSpec);
 
@@ -132,7 +129,7 @@ public class ThemePaletteView extends View {
         float availableWidth = w - padding * 2;
         float itemWidth = availableWidth / count;
         float itemHeight = h - padding * 2;
-        float radius = Math.min(itemWidth, itemHeight) * 0.42f;
+        float radius = Math.min(itemWidth, itemHeight) * 0.38f;
 
         for (int i = 0; i < count; i++) {
             float cx = padding + itemWidth * i + itemWidth / 2f;
@@ -141,18 +138,14 @@ public class ThemePaletteView extends View {
             mPaint.setColor(mOptions[i].color);
             mPaint.setStyle(Paint.Style.FILL);
 
-            // Draw base color circle
             canvas.drawCircle(cx, cy, radius, mPaint);
             canvas.drawCircle(cx, cy, radius, mStrokePaint);
 
-            // Selection indicator ring
             float scale = (i < mAnimScales.length) ? mAnimScales[i] : 0f;
-            if (scale > 0.01f || i == mSelectedIndex) {
-                float ringRadius = radius + dp(3.5f) * Math.max(scale, (i == mSelectedIndex ? 1f : 0f));
-                int optCol = mOptions[i].color;
-                boolean isWhiteish = Color.red(optCol) > 230 && Color.green(optCol) > 230 && Color.blue(optCol) > 230;
-                mIndicatorPaint.setColor(isWhiteish ? 0xFF00F0FF : 0xFFFFFFFF);
-                mIndicatorPaint.setAlpha((int) (240 * Math.max(scale, (i == mSelectedIndex ? 1f : 0f))));
+            float activeFrac = Math.max(scale, (i == mSelectedIndex ? 1f : 0f));
+            if (activeFrac > 0.01f) {
+                float ringRadius = radius + dp(3.5f) * activeFrac;
+                mIndicatorPaint.setAlpha((int) (235 * activeFrac));
                 canvas.drawCircle(cx, cy, ringRadius, mIndicatorPaint);
             }
         }

@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +16,13 @@ public class ThemeManager {
     private static final String PREFS_NAME = "pulse_theme_prefs";
     private static final String KEY_BG_COLOR = "theme_bg_color";
     private static final String KEY_ACCENT_COLOR = "theme_accent_color";
+
+    // Single motion easing curve across the entire interface: cubic-bezier(0.22, 1, 0.36, 1)
+    public static final Interpolator EASE_OUT = new PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f);
+
+    // Quiet hairline borders derived from #EDEDED at 8% and 14% opacity
+    public static final int HAIRLINE_SUBTLE = 0x14EDEDED;
+    public static final int HAIRLINE_STRONG = 0x24EDEDED;
 
     public static class ColorOption {
         public final int color;
@@ -25,24 +34,26 @@ public class ThemeManager {
         }
     }
 
+    // Restrained dark hardware surfaces (low saturation, neutral graphite ramp by default)
     public static final ColorOption[] BG_OPTIONS = new ColorOption[]{
-            new ColorOption(0xFF08090C, "Глубокий черный"),
-            new ColorOption(0xFF12141A, "Темный графит"),
-            new ColorOption(0xFF0F172A, "Темный сланец"),
-            new ColorOption(0xFF18181B, "Обсидиан"),
-            new ColorOption(0xFF0A1C16, "Темный изумруд"),
-            new ColorOption(0xFF140E1C, "Космический")
+            new ColorOption(0xFF141415, "Графит"),
+            new ColorOption(0xFF0F0F10, "Глубокий графит"),
+            new ColorOption(0xFF161513, "Теплый графит"),
+            new ColorOption(0xFF111317, "Ночной сланец"),
+            new ColorOption(0xFF121514, "Базальт"),
+            new ColorOption(0xFF151317, "Обсидиан")
     };
 
+    // Preserves exact hex values mapped to launcher icon aliases
     public static final ColorOption[] ACCENT_OPTIONS = new ColorOption[]{
-            new ColorOption(0xFFCCFF00, "Неоновый лайм"),
-            new ColorOption(0xFF00F0FF, "Электрический циан"),
-            new ColorOption(0xFF10B981, "Изумрудный"),
-            new ColorOption(0xFFF59E0B, "Огненный янтарь"),
-            new ColorOption(0xFFFF3B30, "Неоновый алый"),
-            new ColorOption(0xFFA855F7, "Ультрафиолет"),
-            new ColorOption(0xFFF8FAFC, "Арктический белый"),
-            new ColorOption(0xFFFF2E93, "Неоновый розовый")
+            new ColorOption(0xFFCCFF00, "Лайм"),
+            new ColorOption(0xFF00F0FF, "Циан"),
+            new ColorOption(0xFF10B981, "Изумруд"),
+            new ColorOption(0xFFF59E0B, "Янтарь"),
+            new ColorOption(0xFFFF3B30, "Алый"),
+            new ColorOption(0xFFA855F7, "Фиолет"),
+            new ColorOption(0xFFF8FAFC, "Белый"),
+            new ColorOption(0xFFFF2E93, "Маджента")
     };
 
     public interface OnThemeChangeListener {
@@ -64,7 +75,12 @@ public class ThemeManager {
     public static int getBackgroundColor(Context context) {
         if (context == null) return BG_OPTIONS[0].color;
         SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return sp.getInt(KEY_BG_COLOR, BG_OPTIONS[0].color);
+        int saved = sp.getInt(KEY_BG_COLOR, BG_OPTIONS[0].color);
+        // Migrate legacy garish/bluish background presets cleanly onto the neutral hardware ramp
+        for (ColorOption opt : BG_OPTIONS) {
+            if (opt.color == saved) return saved;
+        }
+        return BG_OPTIONS[0].color;
     }
 
     public static void setBackgroundColor(Context context, int color) {
@@ -144,23 +160,56 @@ public class ThemeManager {
         notifyListeners(getBackgroundColor(context), color);
     }
 
+    public static int getDeepestSurfaceColor(int bgColor) {
+        int r = Math.max(0, Color.red(bgColor) - 5);
+        int g = Math.max(0, Color.green(bgColor) - 5);
+        int b = Math.max(0, Color.blue(bgColor) - 5);
+        return Color.rgb(r, g, b);
+    }
+
     public static int getCardBackgroundColor(int bgColor) {
-        int r = Math.min(255, Color.red(bgColor) + 12);
-        int g = Math.min(255, Color.green(bgColor) + 14);
-        int b = Math.min(255, Color.blue(bgColor) + 20);
+        int r = Math.min(255, Color.red(bgColor) + 6);
+        int g = Math.min(255, Color.green(bgColor) + 6);
+        int b = Math.min(255, Color.blue(bgColor) + 7);
+        return Color.rgb(r, g, b);
+    }
+
+    public static int getRaisedSurfaceColor(int bgColor) {
+        int r = Math.min(255, Color.red(bgColor) + 15);
+        int g = Math.min(255, Color.green(bgColor) + 15);
+        int b = Math.min(255, Color.blue(bgColor) + 16);
         return Color.rgb(r, g, b);
     }
 
     public static int getCardStrokeColor(int cardBgColor) {
-        int r = Math.min(255, Color.red(cardBgColor) + 18);
-        int g = Math.min(255, Color.green(cardBgColor) + 20);
-        int b = Math.min(255, Color.blue(cardBgColor) + 26);
-        return Color.rgb(r, g, b);
+        return HAIRLINE_SUBTLE;
     }
 
+    public static int blendOver(int baseColor, int overlayColor, float alpha) {
+        float inv = 1.0f - alpha;
+        int r = Math.round(Color.red(baseColor) * inv + Color.red(overlayColor) * alpha);
+        int g = Math.round(Color.green(baseColor) * inv + Color.green(overlayColor) * alpha);
+        int b = Math.round(Color.blue(baseColor) * inv + Color.blue(overlayColor) * alpha);
+        return Color.rgb(Math.max(0, Math.min(255, r)),
+                Math.max(0, Math.min(255, g)),
+                Math.max(0, Math.min(255, b)));
+    }
+
+    public static int withAlpha(int color, int alpha) {
+        return Color.argb(Math.max(0, Math.min(255, alpha)),
+                Color.red(color), Color.green(color), Color.blue(color));
+    }
+
+    // WCAG 2.1 sRGB relative luminance guarantees >= 4.5:1 text contrast on every accent
     public static int getContrastTextColor(int color) {
-        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
-        return luminance > 0.45 ? 0xFF0C101A : 0xFFFFFFFF;
+        double rs = Color.red(color) / 255.0;
+        double gs = Color.green(color) / 255.0;
+        double bs = Color.blue(color) / 255.0;
+        double r = (rs <= 0.03928) ? rs / 12.92 : Math.pow((rs + 0.055) / 1.055, 2.4);
+        double g = (gs <= 0.03928) ? gs / 12.92 : Math.pow((gs + 0.055) / 1.055, 2.4);
+        double b = (bs <= 0.03928) ? bs / 12.92 : Math.pow((bs + 0.055) / 1.055, 2.4);
+        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return luminance > 0.179 ? 0xFF141415 : 0xFFEDEDED;
     }
 
     public static Drawable createPillDrawable(int color, float radiusDp, Context context) {
@@ -170,6 +219,19 @@ public class ThemeManager {
         gd.setCornerRadius(radiusDp * density);
         gd.setColor(color);
         return gd;
+    }
+
+    // Subtle raised surface + restrained accent hairline highlight for selected controls
+    public static Drawable createActiveControlDrawable(int bgColor, int accentColor, float radiusDp, Context context) {
+        int raised = getRaisedSurfaceColor(bgColor);
+        int fill = blendOver(raised, accentColor, 0.13f);
+        int stroke = withAlpha(accentColor, 140);
+        return createStrokedCardDrawable(fill, stroke, 1.0f, radiusDp, context);
+    }
+
+    public static Drawable createInactiveControlDrawable(int bgColor, float radiusDp, Context context) {
+        int raised = getRaisedSurfaceColor(bgColor);
+        return createStrokedCardDrawable(raised, HAIRLINE_SUBTLE, 1.0f, radiusDp, context);
     }
 
     public static Drawable createCardDrawable(int cardBgColor, int strokeColor, float radiusDp, Context context) {

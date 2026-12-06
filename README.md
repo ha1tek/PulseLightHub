@@ -6,7 +6,7 @@
 [![Network](https://img.shields.io/badge/Network-100%25_Offline-00E5FF.svg?style=flat-square)](https://github.com/ha1tek/PulseLightHub)
 [![DSP](https://img.shields.io/badge/Audio_DSP-Zero--Lag_Parseval_WYSIWYG-blueviolet.svg?style=flat-square)](https://github.com/ha1tek/PulseLightHub)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.7.0-brightgreen.svg?style=flat-square)](https://github.com/ha1tek/PulseLightHub/releases/tag/v1.7.0)
+[![Release](https://img.shields.io/badge/Release-v1.7.1-brightgreen.svg?style=flat-square)](https://github.com/ha1tek/PulseLightHub/releases/tag/v1.7.1)
 
 Pulse Light Hub — высокопроизводительный автономный музыкальный визуализатор для RGB подсветки Awakening Halo смартфонов Realme GT 5, Realme GT Neo 5 и Realme GT 3. Приложение анализирует системный звук в реальном времени с нулевой задержкой и управляет сегментами глифа через прямой нативный интерфейс аппаратного контроллера.
 
@@ -109,6 +109,7 @@ Pulse Light Hub — высокопроизводительный автоном�
 
 ### 6. Персонализация и дизайн
 
+- **Обновленный интерфейс и переключение стилей**: темный аппаратный интерфейс с возможностью мгновенно включить классическое оформление `v1.7.0` тумблером «Старый дизайн» и независимо выбрать стиль ползунков — тонкие нового интерфейса или толстые из `v1.7.0`.
 - **Динамические иконки приложения**: 8 нативных иконок рабочего стола Android под все акцентные темы: Lime, Cyan, Emerald, Amber, Red, Purple, White, Pink.
 - **Круговой Color Picker «Свой цвет»**: плавный выбор любого спектрального оттенка с калиброванной палитрой сине-фиолетовых тонов.
 - **Плитка быстрого доступа Quick Settings**: мгновенное включение и отключение цветомузыки из шторки уведомлений.

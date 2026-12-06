@@ -153,6 +153,15 @@ public class PulseAudioService extends Service {
         }
     }
 
+    public static void syncLiveParams(AudioAnalyzer uiAnalyzer) {
+        if (sInstance != null && sInstance.mAnalyzer != null && uiAnalyzer != null) {
+            sInstance.mAnalyzer.copyLiveParamsFrom(uiAnalyzer);
+            if (!sInstance.mAnalyzer.isBluetoothDelayEnabled()) {
+                clearDelayQueue();
+            }
+        }
+    }
+
     public static void clearDelayQueue() {
         if (sInstance != null) {
             sInstance.mLastScheduledMask = 0;
@@ -172,6 +181,7 @@ public class PulseAudioService extends Service {
     public void onCreate() {
         super.onCreate();
         sInstance = this;
+        RealmeGlyphDriver.init(this);
         mAnalyzer = new AudioAnalyzer(this);
         mDelayThread = new HandlerThread("PulseDelayDispatcher");
         mDelayThread.start();
@@ -383,7 +393,7 @@ public class PulseAudioService extends Service {
         int channelConfig = AudioFormat.CHANNEL_IN_MONO;
         int audioEncoding = AudioFormat.ENCODING_PCM_16BIT;
         int minBuf = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioEncoding);
-        int bufferSize = Math.max(minBuf, 16384);
+        int bufferSize = Math.max(minBuf, 2048);
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -413,14 +423,16 @@ public class PulseAudioService extends Service {
                 }
 
                 mAudioRecord.startRecording();
-                Log.i(TAG, "AudioPlaybackCapture recording ACTIVE - capturing system sound without microphone!");
+                Log.i(TAG, "AudioPlaybackCapture recording ACTIVE (low-latency buffer=" + bufferSize + " bytes)");
 
-                short[] pcmBuffer = new short[1024];
+                // 512-sample hop at 44100 Hz = 11.6 ms (~86.1 Hz tracking rate with 50-75% STFT overlap)
+                short[] pcmBuffer = new short[512];
+                boolean wasSilent = false;
 
                 while (mIsRunning) {
                     int read = mAudioRecord.read(pcmBuffer, 0, pcmBuffer.length);
                     if (read <= 0) {
-                        Thread.sleep(10);
+                        Thread.sleep(5);
                         continue;
                     }
 
@@ -428,20 +440,25 @@ public class PulseAudioService extends Service {
                         continue;
                     }
 
-                    // Calculate average amplitude to detect silence / pause
+                    // Calculate average amplitude to detect digital silence / pause
                     long sum = 0;
                     for (int i = 0; i < read; i++) {
                         sum += Math.abs(pcmBuffer[i]);
                     }
                     float avgAmp = (float) sum / read;
 
-                    if (avgAmp < 10.0f) {
-                        // Digital silence (track paused or between songs)
-                        routeAnalysisResult(mAnalyzer.getEmptyResult());
-                        Thread.sleep(30);
+                    if (avgAmp < 8.0f) {
+                        // Digital silence: keep draining AudioRecord with ZERO sleep so resume has 0 ms backlog!
+                        if (!wasSilent) {
+                            wasSilent = true;
+                            routeAnalysisResult(mAnalyzer.processSilence());
+                        } else {
+                            routeAnalysisResult(mAnalyzer.getEmptyResult());
+                        }
                         continue;
                     }
 
+                    wasSilent = false;
                     AudioAnalyzer.AnalysisResult result = mAnalyzer.processPcm(pcmBuffer, read, sampleRate);
                     routeAnalysisResult(result);
                 }
@@ -469,26 +486,33 @@ public class PulseAudioService extends Service {
         boolean delayEnabled = mAnalyzer != null && mAnalyzer.isBluetoothDelayEnabled();
         int delayMs = (mAnalyzer != null) ? mAnalyzer.getBluetoothDelayMs() : 0;
 
-        // Digital silence optimization: avoid flooding handler with duplicate empty frames
-        if (result.activeLedMask == 0 && mLastScheduledMask == 0) {
+        // Always copy mutable AnalysisResult before crossing thread boundaries
+        final AudioAnalyzer.AnalysisResult snapshot = result.copy();
+
+        // Digital silence optimization: avoid flooding delay handler with duplicate empty frames
+        if (snapshot.activeLedMask == 0 && mLastScheduledMask == 0) {
             OnAudioFrameListener listener = sFrameListener;
             if (listener != null) {
-                listener.onAudioFrame(result, mCurrentBeatColor);
+                listener.onAudioFrame(snapshot, mCurrentBeatColor);
             }
             return;
         }
 
-        mLastScheduledMask = result.activeLedMask;
+        mLastScheduledMask = snapshot.activeLedMask;
 
         if (delayEnabled && delayMs > 0) {
-            AudioAnalyzer.AnalysisResult copy = result.copy();
-            mDelayHandler.postDelayed(() -> dispatchAnalysisResult(copy), delayMs);
+            mDelayHandler.postDelayed(() -> dispatchAnalysisResult(snapshot, true), delayMs);
         } else {
-            mDelayHandler.post(() -> dispatchAnalysisResult(result));
+            // Zero-lag UI equalizer path: send frame directly to UI without waiting behind Binder IPC
+            OnAudioFrameListener listener = sFrameListener;
+            if (listener != null) {
+                listener.onAudioFrame(snapshot, mCurrentBeatColor);
+            }
+            mDelayHandler.post(() -> dispatchAnalysisResult(snapshot, false));
         }
     }
 
-    private void dispatchAnalysisResult(AudioAnalyzer.AnalysisResult result) {
+    private void dispatchAnalysisResult(AudioAnalyzer.AnalysisResult result, boolean notifyUi) {
         if (!mIsEngineEnabled && !isCalibrating()) {
             if (mPreviousActiveMask != 0) {
                 RealmeGlyphDriver.turnOffImmediate();
@@ -506,9 +530,9 @@ public class PulseAudioService extends Service {
             result.activeLedMask = targetMask;
         }
 
-        boolean isNewFlash = result.isBeat
-                || (mPreviousActiveMask == 0 && targetMask != 0)
-                || (targetMask != mPreviousActiveMask && targetMask != 0);
+        int newlyLitBits = targetMask & ~mPreviousActiveMask;
+        boolean isNewBeatOrAddition = result.isBeat || (newlyLitBits != 0);
+        boolean maskChanged = (targetMask != mPreviousActiveMask);
 
         if (result.isColorCycle) {
             if (isNeo5) {
@@ -518,7 +542,8 @@ public class PulseAudioService extends Service {
             }
             GlyphColorManager.setUnifiedColor(PulseAudioService.this, mCurrentBeatColor);
         } else if (colorMode == GlyphColorManager.COLOR_MODE_RANDOM) {
-            if (isNewFlash) {
+            // Only pick a new rainbow color on genuine beat/onset or newly added LED, NEVER when an LED turns off!
+            if (isNewBeatOrAddition && targetMask != 0) {
                 mCurrentBeatColor = GlyphColorManager.getNextRainbowColor();
             }
         } else {
@@ -526,11 +551,10 @@ public class PulseAudioService extends Service {
         }
         int currentColor = mCurrentBeatColor;
 
-        if (isNewFlash) {
+        if ((result.isBeat || maskChanged) && targetMask != 0) {
             RealmeGlyphDriver.flashSegment(targetMask, currentColor, 0);
             mPreviousActiveMask = targetMask;
         } else if (result.isColorCycle && (targetMask != 0 || mPreviousActiveMask != 0)) {
-            // Instant live color switch without turning off while burning/holding!
             int activeMask = (targetMask != 0) ? targetMask : mPreviousActiveMask;
             RealmeGlyphDriver.flashSegment(activeMask, currentColor, 0);
         } else if (targetMask == 0 && mPreviousActiveMask != 0) {
@@ -538,9 +562,11 @@ public class PulseAudioService extends Service {
             mPreviousActiveMask = 0;
         }
 
-        OnAudioFrameListener listener = sFrameListener;
-        if (listener != null) {
-            listener.onAudioFrame(result.copy(), currentColor);
+        if (notifyUi) {
+            OnAudioFrameListener listener = sFrameListener;
+            if (listener != null) {
+                listener.onAudioFrame(result, currentColor);
+            }
         }
     }
 

@@ -33,16 +33,35 @@ public class RealmeGlyphDriver {
     private static volatile boolean sIsConnected = false;
 
     private static android.os.IBinder sPowerBinder = null;
-    private static final int TRANSACTION_SET_FLASHING = 75;
+    public static final int TRANSACTION_SET_FLASHING_DEFAULT = 75;
+    public static final int TRANSACTION_SET_FLASHING_GT3 = 70;
+    private static volatile int sTransactionCode = TRANSACTION_SET_FLASHING_DEFAULT;
     private static final String DESCRIPTOR_POWER = "android.os.IPowerManager";
     private static boolean sNativeInitAttempted = false;
 
     public static void init(Context context) {
         if (context != null) {
             sAppContext = context.getApplicationContext();
+            refreshTransactionCode(sAppContext);
             initNativeIpm(sAppContext);
-            connectAsync();
+            if (sPowerBinder == null) {
+                connectAsync();
+            }
         }
+    }
+
+    public static void refreshTransactionCode(Context context) {
+        Context ctx = (context != null) ? context.getApplicationContext() : sAppContext;
+        if (ctx != null && DeviceModelManager.isUsingGt3Transaction(ctx)) {
+            sTransactionCode = TRANSACTION_SET_FLASHING_GT3;
+        } else {
+            sTransactionCode = TRANSACTION_SET_FLASHING_DEFAULT;
+        }
+        Log.i(TAG, "IPowerManager setFlashing transaction code = " + sTransactionCode);
+    }
+
+    public static int getTransactionCode() {
+        return sTransactionCode;
     }
 
     private static synchronized void initNativeIpm(Context context) {
@@ -82,6 +101,7 @@ public class RealmeGlyphDriver {
         if (sPowerBinder == null) return false;
         android.os.Parcel data = android.os.Parcel.obtain();
         android.os.Parcel reply = android.os.Parcel.obtain();
+        int txCode = sTransactionCode;
         try {
             data.writeInterfaceToken(DESCRIPTOR_POWER);
             data.writeInt(lightId);
@@ -89,11 +109,11 @@ public class RealmeGlyphDriver {
             data.writeInt(onMS);
             data.writeInt(offMS);
             data.writeInt(mode);
-            sPowerBinder.transact(TRANSACTION_SET_FLASHING, data, reply, 0);
+            sPowerBinder.transact(txCode, data, reply, 0);
             reply.readException();
             return true;
         } catch (Throwable t) {
-            Log.e(TAG, "transactFlashing error: " + t);
+            Log.e(TAG, "transactFlashing(" + txCode + ") error: " + t);
             return false;
         } finally {
             reply.recycle();
@@ -104,7 +124,7 @@ public class RealmeGlyphDriver {
     private static boolean callNativeSetFlashing(int lightId, int hwColor, int ledsMask, int mode) {
         boolean ok = transactFlashing(lightId, hwColor, ledsMask, 0, mode);
         if (ok) {
-            Log.d(TAG, "Native IBinder.transact(75) SUCCESS: lightId=" + lightId + " leds=" + ledsMask);
+            Log.d(TAG, "Native IBinder.transact(" + sTransactionCode + ") SUCCESS: lightId=" + lightId + " leds=" + ledsMask);
         }
         return ok;
     }

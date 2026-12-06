@@ -263,7 +263,7 @@
     </LinearLayout>
     </LinearLayout>
 
-    <!-- Container 2: Глубокая калибровка (20/30 сек, стили, студийный фильтр) -->
+    <!-- Container 2: Глубокая калибровка 30/60 сек -->
     <LinearLayout
         android:id="@+id/container_calib_deep"
         android:layout_width="match_parent"
@@ -287,14 +287,14 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/btn_deep_dur_20s"
+                android:id="@+id/btn_deep_dur_30s"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
                 android:gravity="center"
                 android:background="@drawable/bg_pill_dark"
-                android:text="20 сек • Студийная"
+                android:text="30 сек • Студийная"
                 android:textColor="@color/text_white"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -302,13 +302,13 @@
                 android:focusable="true" />
 
             <TextView
-                android:id="@+id/btn_deep_dur_30s"
+                android:id="@+id/btn_deep_dur_60s"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:background="@drawable/bg_pill_dark"
-                android:text="30 сек • Концертная"
+                android:text="60 сек • Концертная"
                 android:textColor="@color/text_white"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -337,7 +337,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="• Принудительно включает Studio Mode Deep и 12 полос"
+                android:text="• Выбирает 3–4 независимые роли: Бас, Мелодия / Снейр и Хай-хэты"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
 
@@ -345,7 +345,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="• Отсекает шум через Crest Factor (оставляет 4-6 ключевых полос)"
+                android:text="• Разводит глифы по разным зонам без наложения и случайного хаоса"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
 
@@ -353,7 +353,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="• Антистробоскоп: адаптивное время удержания и кулдаун"
+                android:text="• Подбирает пороги до 200% с жестким ограничением вспышек в секунду"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>

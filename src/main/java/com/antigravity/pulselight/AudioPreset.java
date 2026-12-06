@@ -9,65 +9,65 @@ public class AudioPreset {
     public String name;
     public boolean isBuiltIn;
     public String genre = "";
-    public int fftSize = 1024;
+    public int fftSize = 2048;
     public boolean useTukeyWindow = false;
     public int patternIndex = AudioAnalyzer.PATTERN_ALL;
-    public int spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
-    public int studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
+    public int spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
+    public int studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
     public int quickTriggerPreset = 0;
-    public float sensitivity = 1.35f;
-    public int decayMs = 75;
+    public float sensitivity = 1.30f;
+    public int decayMs = 40;
     public boolean enableOnset = true;
-    public boolean enableLoudnessGate = false;
-    public float loudnessGateThreshold = 0.15f;
+    public boolean enableLoudnessGate = true;
+    public float loudnessGateThreshold = 0.055f;
     public boolean enableCentroid = false;
     public int centroidMode = 0;
-    public boolean enableMinHoldTime = false;
-    public int minHoldTimeMs = 80;
-    public boolean enableMaxHoldTime = false;
-    public int maxHoldTimeMs = 250;
+    public boolean enableMinHoldTime = true;
+    public int minHoldTimeMs = 50;
+    public boolean enableMaxHoldTime = true;
+    public int maxHoldTimeMs = 401;
     public boolean enableFInterp = false;
-    public float fInterpSpeed = 12.0f;
+    public float fInterpSpeed = 14.0f;
     public boolean enableRandomVariation = false;
-    public float randomVariationDepth = 0.15f;
+    public float randomVariationDepth = 0.10f;
     public boolean enableLimiter = false;
     public int diagramIntervalMs = 10;
-    public float spectrumVisualGain = 1.40f;
+    public float spectrumVisualGain = 0.70f;
     public boolean enableBandThreshold = true;
     public boolean enableBluetoothDelay = false;
     public int bluetoothDelayMs = 150;
-    public float[] narrowGains = new float[]{1.0f, 1.0f, 1.0f, 1.0f};
+    public float[] narrowGains = new float[]{1.00f, 1.38f, 1.0808889f, 1.38f};
     public float[] wideGains = new float[]{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
-    public float[] narrowThresholds = new float[]{0.15f, 0.15f, 0.15f, 0.15f};
-    public float[] wideThresholds = new float[]{0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f};
-    public boolean[] narrowEnabled = new boolean[]{true, true, true, true};
-    public boolean[] wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+    public float[] narrowThresholds = new float[]{0.44f, 0.40f, 0.6841542f, 0.40f};
+    public float[] wideThresholds = new float[]{0.82f, 0.82f, 0.75f, 0.57f, 0.75f, 0.49f, 0.58f, 0.49f, 0.49f, 0.45f, 0.43f, 0.28f};
+    public boolean[] narrowEnabled = new boolean[]{false, true, true, true};
+    public boolean[] wideEnabled = new boolean[]{false, false, true, false, true, false, false, false, false, true, false, false};
     public boolean[] narrowColorCycle = new boolean[]{false, false, false, false};
     public boolean[] wideColorCycle = new boolean[12];
-    public boolean[] narrowOrRandom = new boolean[]{true, true, true, true};
-    public boolean[] wideOrRandom = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+    public boolean[] narrowOrRandom = new boolean[]{false, false, false, true};
+    public boolean[] wideOrRandom = new boolean[]{false, false, false, false, false, false, false, false, false, false, false, false};
 
-    // Per-band trigger patterns
+    // Per-band trigger patterns (Standart defaults)
     public int[] narrowPatterns = new int[]{
-            AudioAnalyzer.PATTERN_BOTTOM,      // SUB (20-80 Hz)
-            AudioAnalyzer.PATTERN_TOP,         // KICK (80-180 Hz)
-            AudioAnalyzer.PATTERN_LEFT_RIGHT,  // SNARE (220-900 Hz)
-            AudioAnalyzer.PATTERN_TOP          // TREBLE (3.5-16 kHz)
+            AudioAnalyzer.PATTERN_OFF,           // SUB (20-80 Hz)
+            AudioAnalyzer.PATTERN_TOP_OR_BOTTOM, // KICK (80-220 Hz)
+            AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, // SNARE / MELODY (220-2800 Hz)
+            AudioAnalyzer.PATTERN_TOP_OR_RIGHT   // HI-HATS (2.8-16 kHz)
     };
 
     public int[] widePatterns = new int[]{
-            AudioAnalyzer.PATTERN_BOTTOM,        // 30 Hz
-            AudioAnalyzer.PATTERN_TOP_BOTTOM,   // 60 Hz
+            AudioAnalyzer.PATTERN_OFF,           // 30 Hz
+            AudioAnalyzer.PATTERN_OFF,           // 60 Hz
             AudioAnalyzer.PATTERN_BOTTOM,        // 120 Hz
-            AudioAnalyzer.PATTERN_LEFT_RIGHT,    // 250 Hz
-            AudioAnalyzer.PATTERN_LEFT,          // 500 Hz
-            AudioAnalyzer.PATTERN_RIGHT,         // 1 kHz
-            AudioAnalyzer.PATTERN_LEFT_RIGHT,    // 2 kHz
-            AudioAnalyzer.PATTERN_TOP_LEFT,      // 4 kHz
-            AudioAnalyzer.PATTERN_TOP_RIGHT,     // 6 kHz
-            AudioAnalyzer.PATTERN_TOP,           // 9 kHz
-            AudioAnalyzer.PATTERN_TOP_BOTTOM,    // 12 kHz
-            AudioAnalyzer.PATTERN_ALL            // 16 kHz
+            AudioAnalyzer.PATTERN_OFF,           // 250 Hz
+            AudioAnalyzer.PATTERN_TOP,           // 500 Hz
+            AudioAnalyzer.PATTERN_OFF,           // 1 kHz
+            AudioAnalyzer.PATTERN_OFF,           // 2 kHz
+            AudioAnalyzer.PATTERN_OFF,           // 3.5 kHz
+            AudioAnalyzer.PATTERN_OFF,           // 5 kHz
+            AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, // 8 kHz
+            AudioAnalyzer.PATTERN_OFF,           // 11 kHz
+            AudioAnalyzer.PATTERN_OFF            // 15 kHz
     };
 
     public int deviceModel = DeviceModelManager.MODEL_GT_5;

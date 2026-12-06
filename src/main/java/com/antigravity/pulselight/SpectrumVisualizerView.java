@@ -28,17 +28,24 @@ public class SpectrumVisualizerView extends View {
     // Narrow 4 bands
     private final float[] mNarrowLevels = new float[4];
     private final float[] mNarrowTarget = new float[4];
+    private final float[] mNarrowPeaks = new float[4];
+    private final float[] mNarrowHitFlash = new float[4];
+    private final float[] mNarrowThresholds = new float[]{0.52f, 0.48f, 0.48f, 0.48f};
     private final boolean[] mNarrowEnabled = new boolean[]{true, true, true, true};
     private static final String[] NARROW_LABELS = new String[]{"SUB", "KICK", "SNARE", "TREB"};
 
-    // Wide 12 bands
+    // Wide 12 bands (Musical Logarithmic Scale 22 Hz - 16.5 kHz)
     private final float[] mWideLevels = new float[12];
     private final float[] mWideTarget = new float[12];
+    private final float[] mWidePeaks = new float[12];
+    private final float[] mWideHitFlash = new float[12];
+    private final float[] mWideThresholds = new float[]{0.54f, 0.48f, 0.50f, 0.50f, 0.48f, 0.48f, 0.48f, 0.50f, 0.48f, 0.48f, 0.52f, 0.54f};
     private final boolean[] mWideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
-    private static final String[] WIDE_LABELS = new String[]{"30", "60", "120", "250", "500", "1k", "2k", "4k", "6k", "9k", "12k", "16k"};
+    private static final String[] WIDE_LABELS = new String[]{"30", "60", "120", "250", "500", "1k", "2k", "3.5k", "5k", "8k", "11k", "15k"};
 
     private int mSelectedBand = 0;
     private float mVisualGain = 1.0f;
+    private boolean mShowThresholds = true;
 
     // Drawing objects
     private Paint mBarPaint;
@@ -46,6 +53,9 @@ public class SpectrumVisualizerView extends View {
     private Paint mCurvePaint;
     private Paint mTextPaint;
     private Paint mHighlightPaint;
+    private Paint mHitFlashPaint;
+    private Paint mPeakPaint;
+    private Paint mThreshPaint;
     private final RectF mBarRect = new RectF();
     private final Path mSplinePath = new Path();
 
@@ -82,6 +92,7 @@ public class SpectrumVisualizerView extends View {
     }
 
     private void init() {
+        float density = getResources().getDisplayMetrics().density;
         mBarColor = ThemeManager.getAccentColor(getContext());
         mBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBarPaint.setStyle(Paint.Style.FILL);
@@ -93,7 +104,7 @@ public class SpectrumVisualizerView extends View {
 
         mCurvePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mCurvePaint.setStyle(Paint.Style.STROKE);
-        mCurvePaint.setStrokeWidth(3.5f * getResources().getDisplayMetrics().density);
+        mCurvePaint.setStrokeWidth(2.8f * density);
         mCurvePaint.setColor(Color.WHITE);
         mCurvePaint.setStrokeCap(Paint.Cap.ROUND);
         mCurvePaint.setStrokeJoin(Paint.Join.ROUND);
@@ -105,8 +116,22 @@ public class SpectrumVisualizerView extends View {
 
         mHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mHighlightPaint.setStyle(Paint.Style.STROKE);
-        mHighlightPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
+        mHighlightPaint.setStrokeWidth(2f * density);
         mHighlightPaint.setColor(Color.WHITE);
+
+        mHitFlashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mHitFlashPaint.setStyle(Paint.Style.FILL);
+        mHitFlashPaint.setColor(Color.WHITE);
+
+        mPeakPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mPeakPaint.setStyle(Paint.Style.FILL);
+        mPeakPaint.setColor(Color.WHITE);
+
+        mThreshPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mThreshPaint.setStyle(Paint.Style.STROKE);
+        mThreshPaint.setStrokeWidth(1.6f * density);
+        mThreshPaint.setStrokeCap(Paint.Cap.ROUND);
+        mThreshPaint.setColor(Color.WHITE);
     }
 
     public void setOnBandSelectedListener(OnBandSelectedListener listener) {
@@ -150,20 +175,38 @@ public class SpectrumVisualizerView extends View {
         return mVisualGain;
     }
 
+    public void setShowThresholds(boolean show) {
+        mShowThresholds = show;
+        postInvalidateOnAnimation();
+    }
+
+    public void setBandThreshold(int bandIndex, boolean isWide, float threshold) {
+        float clamped = Math.max(0.02f, Math.min(2.00f, threshold));
+        if (isWide && bandIndex >= 0 && bandIndex < 12) {
+            mWideThresholds[bandIndex] = clamped;
+            postInvalidateOnAnimation();
+        } else if (!isWide && bandIndex >= 0 && bandIndex < 4) {
+            mNarrowThresholds[bandIndex] = clamped;
+            postInvalidateOnAnimation();
+        }
+    }
+
     public void updateData(AudioAnalyzer.AnalysisResult result) {
         if (result == null) return;
+
+        mShowThresholds = result.enableBandThreshold;
 
         if (result.bandLevels != null) {
             int len = Math.min(4, result.bandLevels.length);
             for (int i = 0; i < len; i++) {
-                mNarrowTarget[i] = Math.max(0f, Math.min(1f, result.bandLevels[i]));
+                mNarrowTarget[i] = Math.max(0f, Math.min(2.00f, result.bandLevels[i]));
             }
         }
 
         if (result.wideLevels != null) {
             int len = Math.min(12, result.wideLevels.length);
             for (int i = 0; i < len; i++) {
-                mWideTarget[i] = Math.max(0f, Math.min(1f, result.wideLevels[i]));
+                mWideTarget[i] = Math.max(0f, Math.min(2.00f, result.wideLevels[i]));
             }
         }
 
@@ -177,7 +220,55 @@ public class SpectrumVisualizerView extends View {
             System.arraycopy(result.wideEnabled, 0, mWideEnabled, 0, len);
         }
 
+        if (result.narrowHit != null) {
+            int len = Math.min(4, result.narrowHit.length);
+            for (int i = 0; i < len; i++) {
+                if (result.narrowHit[i]) {
+                    mNarrowHitFlash[i] = 1.0f;
+                }
+            }
+        }
+
+        if (result.wideHit != null) {
+            int len = Math.min(12, result.wideHit.length);
+            for (int i = 0; i < len; i++) {
+                if (result.wideHit[i]) {
+                    mWideHitFlash[i] = 1.0f;
+                }
+            }
+        }
+
+        if (result.narrowThresholds != null) {
+            int len = Math.min(4, result.narrowThresholds.length);
+            System.arraycopy(result.narrowThresholds, 0, mNarrowThresholds, 0, len);
+        }
+
+        if (result.wideThresholds != null) {
+            int len = Math.min(12, result.wideThresholds.length);
+            System.arraycopy(result.wideThresholds, 0, mWideThresholds, 0, len);
+        }
+
         postInvalidateOnAnimation();
+    }
+
+    public void latchHits(AudioAnalyzer.AnalysisResult result) {
+        if (result == null) return;
+        if (result.narrowHit != null) {
+            int len = Math.min(4, result.narrowHit.length);
+            for (int i = 0; i < len; i++) {
+                if (result.narrowHit[i]) {
+                    mNarrowHitFlash[i] = 1.0f;
+                }
+            }
+        }
+        if (result.wideHit != null) {
+            int len = Math.min(12, result.wideHit.length);
+            for (int i = 0; i < len; i++) {
+                if (result.wideHit[i]) {
+                    mWideHitFlash[i] = 1.0f;
+                }
+            }
+        }
     }
 
     public void setBandEnabled(int bandIndex, boolean isWide, boolean enabled) {
@@ -242,24 +333,66 @@ public class SpectrumVisualizerView extends View {
         String[] labels = isWide ? WIDE_LABELS : NARROW_LABELS;
         float[] levels = isWide ? mWideLevels : mNarrowLevels;
         float[] targets = isWide ? mWideTarget : mNarrowTarget;
+        float[] peaks = isWide ? mWidePeaks : mNarrowPeaks;
+        float[] hitFlashes = isWide ? mWideHitFlash : mNarrowHitFlash;
+        float[] thresholds = isWide ? mWideThresholds : mNarrowThresholds;
 
         float totalSpace = w * 0.92f;
         float stepX = totalSpace / count;
         float barWidth = stepX * (isWide ? 0.60f : 0.72f);
         float startX = (w - totalSpace) / 2f + (stepX - barWidth) / 2f;
 
-        mTextPaint.setTextSize((isWide ? 8.5f : 11.5f) * getResources().getDisplayMetrics().scaledDensity);
+        mTextPaint.setTextSize((isWide ? 8.2f : 11.5f) * getResources().getDisplayMetrics().scaledDensity);
 
         boolean needRedraw = false;
 
+        // Auto-headroom scaling for thresholds above 100% (up to 200% WYSIWYG):
+        // Keeps bars & white threshold lines 100% proportional so dragging 100%..200% stays visible!
+        float maxScaledThresh = 0f;
+        if (mShowThresholds) {
+            for (int i = 0; i < count; i++) {
+                boolean isEn = isWide ? mWideEnabled[i] : mNarrowEnabled[i];
+                if (isEn || i == mSelectedBand) {
+                    float st = thresholds[i] * mVisualGain;
+                    if (st > maxScaledThresh) maxScaledThresh = st;
+                }
+            }
+        }
+        float viewScale = (maxScaledThresh > 0.90f)
+                ? Math.min(2.15f, maxScaledThresh / 0.88f)
+                : 1.0f;
+
+        // Zero-lag Avee physics: instant 0.90 attack on beats/melody, clean 0.28 fall
         for (int i = 0; i < count; i++) {
             float diff = targets[i] - levels[i];
-            if (Math.abs(diff) > 0.008f) {
-                levels[i] += diff * (diff > 0 ? 0.45f : 0.22f);
+            if (Math.abs(diff) > 0.005f) {
+                levels[i] += diff * (diff > 0 ? 0.90f : 0.28f);
                 needRedraw = true;
             } else {
                 levels[i] = targets[i];
             }
+
+            float scaledNow = Math.max(0f, Math.min(1f, (levels[i] * mVisualGain) / viewScale));
+            if (scaledNow >= peaks[i]) {
+                peaks[i] = scaledNow;
+            } else if (peaks[i] > 0.005f) {
+                peaks[i] = Math.max(scaledNow, peaks[i] - 0.020f);
+                needRedraw = true;
+            }
+
+            if (hitFlashes[i] > 0.02f) {
+                hitFlashes[i] *= 0.80f;
+                needRedraw = true;
+            } else {
+                hitFlashes[i] = 0f;
+            }
+        }
+
+        // Subtle 100% reference horizon when overdrive headroom (> 100%) is active
+        if (viewScale > 1.05f) {
+            float y100 = barBottom - ((1.0f / viewScale) * barMaxHeight);
+            mThreshPaint.setAlpha(45);
+            canvas.drawLine(startX, y100, startX + (count - 1) * stepX + barWidth, y100, mThreshPaint);
         }
 
         float[] curveX = new float[count];
@@ -269,7 +402,7 @@ public class SpectrumVisualizerView extends View {
             float cx = startX + i * stepX + barWidth / 2f;
             float barLeft = cx - barWidth / 2f;
             float barRight = cx + barWidth / 2f;
-            float scaledLevel = Math.max(0f, Math.min(1f, levels[i] * mVisualGain));
+            float scaledLevel = Math.max(0f, Math.min(1f, (levels[i] * mVisualGain) / viewScale));
             float barTop = barBottom - (scaledLevel * barMaxHeight);
 
             curveX[i] = cx;
@@ -277,23 +410,51 @@ public class SpectrumVisualizerView extends View {
 
             boolean isColEnabled = isWide ? mWideEnabled[i] : mNarrowEnabled[i];
             if (!isColEnabled) {
-                mBgBarPaint.setAlpha(40);
-                mBarPaint.setAlpha(70);
-                mTextPaint.setAlpha(60);
+                mBgBarPaint.setAlpha(55);
+                mBarPaint.setAlpha(115);
+                mTextPaint.setAlpha(105);
             } else {
                 mBgBarPaint.setAlpha(255);
                 mBarPaint.setAlpha(255);
                 mTextPaint.setAlpha(255);
             }
 
+            // Background slot
             mBarRect.set(barLeft, barBottom - barMaxHeight, barRight, barBottom);
             canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mBgBarPaint);
 
-            if (scaledLevel > 0.02f) {
+            // Active bar
+            if (scaledLevel > 0.015f) {
                 mBarRect.set(barLeft, barTop, barRight, barBottom);
                 canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mBarPaint);
             }
 
+            // Live hit flash overlay on trigger moment (shows exactly which band triggered the glyph!)
+            if (isColEnabled && hitFlashes[i] > 0.02f) {
+                mHitFlashPaint.setAlpha((int) (195 * hitFlashes[i]));
+                float flashTop = Math.min(barTop, barBottom - Math.max(8f * density, scaledLevel * barMaxHeight));
+                mBarRect.set(barLeft, flashTop, barRight, barBottom);
+                canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mHitFlashPaint);
+            }
+
+            // Floating Avee-style peak cap
+            if (isColEnabled && peaks[i] > 0.04f) {
+                float peakY = barBottom - (peaks[i] * barMaxHeight);
+                float capH = 2.4f * density;
+                mPeakPaint.setAlpha(hitFlashes[i] > 0.1f ? 255 : 190);
+                mBarRect.set(barLeft + 1f * density, Math.max(16f, peakY - capH), barRight - 1f * density, Math.max(16f + capH, peakY));
+                canvas.drawRoundRect(mBarRect, 1.5f * density, 1.5f * density, mPeakPaint);
+            }
+
+            // WYSIWYG Threshold marker line (uses exact same mVisualGain / viewScale as the bar!)
+            if (mShowThresholds && isColEnabled) {
+                float tVal = Math.max(0.02f, Math.min(0.98f, (thresholds[i] * mVisualGain) / viewScale));
+                float ty = barBottom - (tVal * barMaxHeight);
+                mThreshPaint.setAlpha(i == mSelectedBand ? 240 : 105);
+                canvas.drawLine(barLeft + 1.5f * density, ty, barRight - 1.5f * density, ty, mThreshPaint);
+            }
+
+            // Selected band frame
             if (i == mSelectedBand) {
                 mHighlightPaint.setAlpha(isColEnabled ? 255 : 80);
                 mBarRect.set(barLeft - 2f * density, barBottom - barMaxHeight - 2f * density,
@@ -328,19 +489,9 @@ public class SpectrumVisualizerView extends View {
                 mSplinePath.cubicTo(cx1, cy1, cx2, cy2, x2, y2);
             }
 
+            mCurvePaint.setAlpha(155);
             canvas.drawPath(mSplinePath, mCurvePaint);
-        }
-
-        if (mMode == MODE_BOTH) {
-            float topY = 10f * density;
-            float indRadius = 3.5f * density;
-            for (int j = 0; j < 4; j++) {
-                float ix = (w * 0.25f) + j * (w * 0.50f / 3f);
-                float narrowLvl = mNarrowLevels[j];
-                mBarPaint.setAlpha((int) (60 + narrowLvl * 195));
-                canvas.drawCircle(ix, topY, indRadius, mBarPaint);
-            }
-            mBarPaint.setAlpha(255);
+            mCurvePaint.setAlpha(255);
         }
 
         if (needRedraw) {

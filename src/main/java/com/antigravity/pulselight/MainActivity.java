@@ -148,8 +148,8 @@ public class MainActivity extends Activity {
     private TextView tvFilterFInterpVal, tvFilterVariationVal;
     private SeekBar seekFilterFInterp, seekFilterVariation;
 
-    private int mSelectedBandIndex = 0;
-    private boolean mSelectedBandIsWide = false;
+    private int mSelectedBandIndex = 2;
+    private boolean mSelectedBandIsWide = true;
 
     // Presets Dialog State
     private static final int PRESET_TAB_STANDARD = 0;
@@ -161,6 +161,9 @@ public class MainActivity extends Activity {
     private View btnModelGt5, btnModelGtNeo5;
     private RealmeGlyphView previewGlyphGt5, previewGlyphGtNeo5;
     private TextView tvLabelModelGt5, tvLabelModelGtNeo5;
+    private View layoutGt3Mode;
+    private ModernSwitch switchRealmeGt3;
+    private ValueAnimator mGt3SlideAnimator;
 
     // Screen Mirroring (Edge Illumination)
     private ModernSwitch switchScreenMirror;
@@ -308,6 +311,12 @@ public class MainActivity extends Activity {
                 long now = System.currentTimeMillis();
                 int interval = (mAudioAnalyzer != null) ? mAudioAnalyzer.getDiagramIntervalMs() : 100;
                 boolean shouldUpdateDiagram = (now - mLastDiagramUpdateTime >= interval);
+
+                if (mCurrentTab == 0 && studioSpectrumVisualizer != null) {
+                    studioSpectrumVisualizer.latchHits(result);
+                } else if (mCurrentTab == 1 && engineSpectrumVisualizer != null) {
+                    engineSpectrumVisualizer.latchHits(result);
+                }
 
                 if (shouldUpdateDiagram) {
                     mLastDiagramUpdateTime = now;
@@ -885,14 +894,18 @@ public class MainActivity extends Activity {
                         } else {
                             mAudioAnalyzer.setNarrowGain(mSelectedBandIndex, gain);
                         }
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvSelectedBandGainVal != null) {
                             tvSelectedBandGainVal.setText(String.format(java.util.Locale.US, "%.2fx", gain));
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -907,14 +920,25 @@ public class MainActivity extends Activity {
                         } else {
                             mAudioAnalyzer.setNarrowThreshold(mSelectedBandIndex, thresh);
                         }
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
+                        float eff = mAudioAnalyzer.getEffectiveThreshold(thresh);
+                        if (studioSpectrumVisualizer != null) {
+                            studioSpectrumVisualizer.setBandThreshold(mSelectedBandIndex, mSelectedBandIsWide, eff);
+                        }
+                        if (engineSpectrumVisualizer != null) {
+                            engineSpectrumVisualizer.setBandThreshold(mSelectedBandIndex, mSelectedBandIsWide, eff);
+                        }
                         if (tvSelectedBandThreshVal != null) {
                             tvSelectedBandThreshVal.setText(progress + "%");
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -1026,14 +1050,18 @@ public class MainActivity extends Activity {
                     if (fromUser) {
                         int ms = 10 + progress;
                         mAudioAnalyzer.setMinHoldTimeMs(ms);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvGlyphMinTimeVal != null) {
                             tvGlyphMinTimeVal.setText(ms + " мс");
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -1062,14 +1090,18 @@ public class MainActivity extends Activity {
                     if (fromUser) {
                         int ms = 50 + progress;
                         mAudioAnalyzer.setMaxHoldTimeMs(ms);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvGlyphMaxTimeVal != null) {
                             tvGlyphMaxTimeVal.setText(ms + " мс");
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -1125,14 +1157,18 @@ public class MainActivity extends Activity {
                     if (fromUser) {
                         float gate = progress / 100.0f;
                         mAudioAnalyzer.setLoudnessGateThreshold(gate);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvLoudnessGateVal != null) {
                             tvLoudnessGateVal.setText(progress + "%");
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -1167,14 +1203,18 @@ public class MainActivity extends Activity {
                     if (fromUser) {
                         float speed = 5.0f + progress;
                         mAudioAnalyzer.setFInterpSpeed(speed);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvFilterFInterpVal != null) {
                             tvFilterFInterpVal.setText(String.format(java.util.Locale.US, "%.1f", speed));
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -1209,14 +1249,18 @@ public class MainActivity extends Activity {
                     if (fromUser) {
                         float d = 0.05f + (progress / 100.0f);
                         mAudioAnalyzer.setRandomVariationDepth(d);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvFilterVariationVal != null) {
                             tvFilterVariationVal.setText(Math.round(d * 100.0f) + "%");
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -1234,13 +1278,13 @@ public class MainActivity extends Activity {
         View btnInfoAnalysisMode = findViewById(R.id.btn_info_analysis_mode);
         if (btnInfoAnalysisMode != null) {
             btnInfoAnalysisMode.setOnClickListener(v -> showInfoBubble(v, "Режимы анализа спектра",
-                    "Быстрый — минимальная задержка и мгновенная реакция диодов.\n\nГлубокий — высочайшее частотное разрешение и разделение саб-баса и бочки с поканальной фильтрацией."));
+                    "Быстрый — окно 1024 отсчета с минимальной задержкой и мгновенной реакцией на быстрые ритмы.\n\nГлубокий — окно 2048 отсчетов с разрешением 21.5 Гц для точного разделения саб-баса, бочки и мелодических полос."));
         }
 
         View btnInfoSpectrumMode = findViewById(R.id.btn_info_spectrum_mode);
         if (btnInfoSpectrumMode != null) {
             btnInfoSpectrumMode.setOnClickListener(v -> showInfoBubble(v, "Режимы полос спектра",
-                    "Узкий 4 полосы — классическое разделение частот на 4 зоны: Sub, Kick, Snare, Treble.\n\nШирокий 12 полос — детальная студийная раскладка по 12 частотным столбам с плавной динамической кривой сплайна от 30 Гц до 16 кГц."));
+                    "Узкий 4 полосы — классическое разделение спектра на 4 зоны: Sub 20-80 Гц, Kick 80-220 Гц, Snare и мелодия 220-2800 Гц, Treble 2.8-16 кГц.\n\nШирокий 12 полос — детальная музыкальная шкала от 22 Гц до 16.5 кГц с пиковыми индикаторами и отметками порогов на каждом столбе."));
         }
 
         View btnInfoDiagramInterval = findViewById(R.id.btn_info_diagram_interval);
@@ -1268,8 +1312,8 @@ public class MainActivity extends Activity {
 
         View btnInfoBandThreshold = findViewById(R.id.btn_info_band_threshold);
         if (btnInfoBandThreshold != null) {
-            btnInfoBandThreshold.setOnClickListener(v -> showInfoBubble(v, "Минимальный порог полосы",
-                    "Процент минимального всплеска энергии, необходимый для зажигания глифа на этой частоте.\n\nОтсекает фоновый шум. Если порог отключен тумблером в настройках, то полоса срабатывает без жесткого ограничения."));
+            btnInfoBandThreshold.setOnClickListener(v -> showInfoBubble(v, "Белая линия порога",
+                    "Высота белой линии на выбранном столбе от 0% до 200%.\n\nКогда столбик перепрыгивает выше белой линии — глиф срабатывает. Значения выше 100% автоматически расширяют шкалу графика вверх, чтобы можно было точно отсекать даже самые громкие дропы и перегруженный бас."));
         }
 
         View btnInfoBandPattern = findViewById(R.id.btn_info_band_pattern);
@@ -1280,32 +1324,32 @@ public class MainActivity extends Activity {
 
         View btnInfoFilterOnset = findViewById(R.id.btn_info_filter_onset);
         if (btnInfoFilterOnset != null) {
-            btnInfoFilterOnset.setOnClickListener(v -> showInfoBubble(v, "Детектор атак Onset",
-                    "Математический фильтр спектрального потока Spectral Flux.\n\nРеагирует на резкие удары инструментов: транзиенты бочки, снейра, щелчки, игнорируя монотонный гул или протяжный вокал."));
+            btnInfoFilterOnset.setOnClickListener(v -> showInfoBubble(v, "Детектор атак",
+                    "Главный переключатель между ударами и вокалом.\n\nВКЛ — режим ударов: глиф вспыхивает один раз при пробитии белой линии вверх и на свежих атаках, не превращая постоянный гул в стробоскоп.\n\nВЫКЛ — режим уровня: глиф горит непрерывно, пока столб выше белой линии. Идеально для голоса, мелодий и плавных басовых волн."));
         }
 
         View btnInfoFilterLoudness = findViewById(R.id.btn_info_filter_loudness);
         if (btnInfoFilterLoudness != null) {
             btnInfoFilterLoudness.setOnClickListener(v -> showInfoBubble(v, "Гейт громкости RMS",
-                    "Шумоподавитель тихих фрагментов.\n\nБлокирует любые вспышки подсветки в паузах трека, шепоте или тихих диалогах, пропуская вспышки только тогда, когда энергия трека выше установленного порога RMS."));
+                    "Шумоподавитель тихих фрагментов.\n\nПолностью блокирует вспышки в паузах, шепоте и тихих переходах, пока общая громкость трека ниже заданного процента."));
         }
 
         View btnInfoFilterFInterp = findViewById(R.id.btn_info_filter_finterp);
         if (btnInfoFilterFInterp != null) {
             btnInfoFilterFInterp.setOnClickListener(v -> showInfoBubble(v, "Сглаживание FInterp",
-                    "Экспоненциальная интерполяция FInterpTo для естественного перетекания яркости без ступенчатых рывков."));
+                    "Плавный аналоговый спад.\n\nЗамедляет падение столбиков эквалайзера и делает затухание дублирования на экран более мягким и текучим вместо резкого обрыва."));
         }
 
         View btnInfoFilterVariation = findViewById(R.id.btn_info_filter_variation);
         if (btnInfoFilterVariation != null) {
             btnInfoFilterVariation.setOnClickListener(v -> showInfoBubble(v, "Органическая вариация",
-                    "Динамическая псевдослучайная микро-вариация силы вспышек для живого органичного эффекта."));
+                    "Легкое случайное колебание белой линии порога от кадра к кадру.\n\nДобавляет живости в однообразных повторяющихся битах, чтобы каждая вспышка ощущалась чуть по-разному."));
         }
 
         View btnInfoFilterLimiter = findViewById(R.id.btn_info_filter_limiter);
         if (btnInfoFilterLimiter != null) {
             btnInfoFilterLimiter.setOnClickListener(v -> showInfoBubble(v, "Пиковый лимитер атак",
-                    "Предотвращает ослепляющее залипание при продолжительном грохоте."));
+                    "Пространственный антистроб для Realme GT 5.\n\nЕсли одновременно срабатывают больше двух полос, оставляет две самые сильные зоны, чтобы задняя панель не сливалась в сплошную вспышку. Прямые удары паттерна «Все» не обрезаются."));
         }
 
         syncColorTargetUI();
@@ -1347,17 +1391,29 @@ public class MainActivity extends Activity {
             mAudioAnalyzer.resetToDefaults(this);
         }
         PulseAudioService.resetAnalyzerDefaults(this);
-        if (studioSpectrumVisualizer != null) {
-            for (int i = 0; i < 4; i++) studioSpectrumVisualizer.setBandEnabled(i, false, true);
-            for (int i = 0; i < 12; i++) studioSpectrumVisualizer.setBandEnabled(i, true, true);
+        boolean isWide = (mAudioAnalyzer != null && mAudioAnalyzer.getSpectrumMode() == AudioAnalyzer.SPECTRUM_MODE_WIDE);
+        int firstEnabled = 0;
+        if (mAudioAnalyzer != null) {
+            int count = isWide ? AudioAnalyzer.WIDE_BANDS_COUNT : AudioAnalyzer.NARROW_BANDS_COUNT;
+            for (int i = 0; i < count; i++) {
+                boolean en = isWide ? mAudioAnalyzer.isWideBandEnabled(i) : mAudioAnalyzer.isNarrowBandEnabled(i);
+                if (en) {
+                    firstEnabled = i;
+                    break;
+                }
+            }
         }
-        mSelectedBandIndex = 0;
-        mSelectedBandIsWide = false;
+        mSelectedBandIndex = firstEnabled;
+        mSelectedBandIsWide = isWide;
+        if (studioSpectrumVisualizer != null) {
+            studioSpectrumVisualizer.setSelectedBand(firstEnabled);
+        }
         updateStudioSpectrumUI();
         updateBandGainControls();
         updateBandPatternButtonsUI();
         renderQuickTriggersList();
         updateEngineControls();
+        updateHoldTimesUI();
         updateAllPresetsUI();
     }
 
@@ -1381,10 +1437,42 @@ public class MainActivity extends Activity {
         updatePill(btnSpecNarrow, specMode == AudioAnalyzer.SPECTRUM_MODE_NARROW);
         updatePill(btnSpecWide, specMode == AudioAnalyzer.SPECTRUM_MODE_WIDE);
 
+        float visGain = mAudioAnalyzer.getSpectrumVisualGain();
         if (studioSpectrumVisualizer != null) {
             studioSpectrumVisualizer.setSpectrumMode(specMode);
+            studioSpectrumVisualizer.setSelectedBand(mSelectedBandIndex);
+            studioSpectrumVisualizer.setVisualGain(visGain);
             int curColor = GlyphColorManager.getUnifiedColor(this);
             studioSpectrumVisualizer.setBarColor(curColor);
+            studioSpectrumVisualizer.setShowThresholds(mAudioAnalyzer.isEnableBandThreshold());
+            for (int i = 0; i < AudioAnalyzer.NARROW_BANDS_COUNT; i++) {
+                studioSpectrumVisualizer.setBandEnabled(i, false, mAudioAnalyzer.isNarrowBandEnabled(i));
+                studioSpectrumVisualizer.setBandThreshold(i, false, mAudioAnalyzer.getEffectiveThreshold(mAudioAnalyzer.getNarrowThreshold(i)));
+            }
+            for (int i = 0; i < AudioAnalyzer.WIDE_BANDS_COUNT; i++) {
+                studioSpectrumVisualizer.setBandEnabled(i, true, mAudioAnalyzer.isWideBandEnabled(i));
+                studioSpectrumVisualizer.setBandThreshold(i, true, mAudioAnalyzer.getEffectiveThreshold(mAudioAnalyzer.getWideThreshold(i)));
+            }
+        }
+        if (engineSpectrumVisualizer != null) {
+            engineSpectrumVisualizer.setSpectrumMode(specMode);
+            engineSpectrumVisualizer.setVisualGain(visGain);
+            engineSpectrumVisualizer.setShowThresholds(mAudioAnalyzer.isEnableBandThreshold());
+            for (int i = 0; i < AudioAnalyzer.NARROW_BANDS_COUNT; i++) {
+                engineSpectrumVisualizer.setBandEnabled(i, false, mAudioAnalyzer.isNarrowBandEnabled(i));
+                engineSpectrumVisualizer.setBandThreshold(i, false, mAudioAnalyzer.getEffectiveThreshold(mAudioAnalyzer.getNarrowThreshold(i)));
+            }
+            for (int i = 0; i < AudioAnalyzer.WIDE_BANDS_COUNT; i++) {
+                engineSpectrumVisualizer.setBandEnabled(i, true, mAudioAnalyzer.isWideBandEnabled(i));
+                engineSpectrumVisualizer.setBandThreshold(i, true, mAudioAnalyzer.getEffectiveThreshold(mAudioAnalyzer.getWideThreshold(i)));
+            }
+        }
+        if (seekSpectrumGain != null) {
+            int prog = Math.round(((visGain - 0.5f) / 2.5f) * 50.0f);
+            seekSpectrumGain.setProgress(Math.max(0, Math.min(50, prog)));
+            if (tvSpectrumGainVal != null) {
+                tvSpectrumGainVal.setText(String.format(java.util.Locale.US, "%.2fx", visGain));
+            }
         }
 
         updateBandGainControls();
@@ -1468,21 +1556,21 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final String[] NARROW_BAND_NAMES = {"SUB 20-80 Гц", "KICK 80-180 Гц", "SNARE 220-900 Гц", "TREBLE 3.5-12 кГц"};
-    private static final String[] WIDE_BAND_NAMES = {"30 Гц", "60 Гц", "120 Гц", "250 Гц", "500 Гц", "1 кГц", "2 кГц", "4 кГц", "6 кГц", "9 кГц", "12 кГц", "16 кГц"};
+    private static final String[] NARROW_BAND_NAMES = {"SUB 20-80 Гц", "KICK 80-220 Гц", "SNARE 220-2800 Гц", "TREBLE 2.8-16 кГц"};
+    private static final String[] WIDE_BAND_NAMES = {"30 Гц", "60 Гц", "120 Гц", "250 Гц", "500 Гц", "1 кГц", "2 кГц", "3.5 кГц", "5 кГц", "8 кГц", "11 кГц", "15 кГц"};
 
     private static final String[] NARROW_BAND_SOUND_TITLES = {
         "SUB: Саб-бас • 20 - 80 Гц",
-        "KICK: Бочка и панч • 80 - 180 Гц",
-        "SNARE: Малый барабан и тело • 220 - 900 Гц",
-        "TREBLE: Высокие частоты • 3.5 - 12 кГц"
+        "KICK: Бочка и панч • 80 - 220 Гц",
+        "SNARE: Снейр, вокал и мелодия • 220 - 2800 Гц",
+        "TREBLE: Хэты и верхний спектр • 2.8 - 16 кГц"
     };
 
     private static final String[] NARROW_BAND_SOUND_DESCS = {
         "Инфранизкий диапазон: саб-бас, 808 бас, синтезаторные саб-дропы и вибрация.",
         "Основной удар бочки Kick Drum, шлепок бас-гитары и плотный низкочастотный импульс.",
-        "Тело рабочего барабана Snare, хлопки Clap, томы, мужской вокал и риффы ритм-гитар.",
-        "Хай-хэты Hi-Hats, тарелки Crash/Ride, перкуссия, щелчки атаки и сибилянты вокала."
+        "Тело и атака рабочего барабана Snare, хлопки Clap, томы, вокал, клавишные и риффы гитар.",
+        "Хай-хэты Hi-Hats, тарелки Crash и Ride, перкуссия, щелчки атаки и воздух."
     };
 
     private static final String[] WIDE_BAND_SOUND_TITLES = {
@@ -1491,28 +1579,28 @@ public class MainActivity extends Activity {
         "120 Гц: Бас-гитара и панч",
         "250 Гц: Нижняя середина",
         "500 Гц: Рабочий барабан Snare",
-        "1 кГц: Вокал и соло",
+        "1 кГц: Вокал и основная мелодия",
         "2 кГц: Атака и хлопки Clap",
-        "4 кГц: Презенс и хруст",
-        "6 кГц: Высокая перкуссия",
-        "9 кГц: Хай-хэты Hi-Hats",
-        "12 кГц: Тарелки и блеск",
-        "16 кГц: Воздух и атмосфера"
+        "3.5 кГц: Презенс и хруст",
+        "5 кГц: Высокая перкуссия",
+        "8 кГц: Хай-хэты Hi-Hats",
+        "11 кГц: Тарелки и блеск",
+        "15 кГц: Воздух и атмосфера"
     };
 
     private static final String[] WIDE_BAND_SOUND_DESCS = {
-        "20-45 Гц. Саб-бас, нижний тон 808-х басов, кино-сабвуферные дропы.",
-        "45-90 Гц. Фундамент и тело акустической и электронной бочки Kick, нижние ноты бас-гитары.",
-        "90-180 Гц. Панч бочки, средний регистр бас-гитары, плотный синтезаторный бас Reese Bass.",
-        "180-350 Гц. Нижняя середина: низкий грудной вокал, тело рабочих барабанов, риффы ритм-гитары.",
-        "350-700 Гц. Основной удар и резонанс рабочего барабана Snare, альты, томы, мужской вокал.",
-        "700-1400 Гц. Средняя середина: основной тон вокала, аккорды клавишных, соло-гитары, синтезаторы Lead.",
-        "1400-2800 Гц. Атака рабочего барабана, щелчок снейра, хлопки Clap, звон римшота, разборчивость речи.",
-        "2800-4500 Гц. Презенс: щелчок колотушки бочки Beater click, хруст медиатора электрогитар, атака вокала.",
-        "4500-7000 Гц. Высокая перкуссия: шейкеры, тамбурин, атака закрытых хай-хэтов.",
-        "7000-10500 Гц. Хай-хэты Hi-Hats: быстрые дроби закрытых и открытых хэтов в трэпе и драм-н-бэйсе.",
-        "10500-14500 Гц. Металлический звон тарелок Crash, Ride, яркость струн акустической гитары.",
-        "14500-20000 Гц. Воздух Air, ультравысокие обертоны, дыхание вокала, хвосты реверберации синтезаторов."
+        "22-55 Гц. Саб-бас, нижний тон 808-х басов, глубокие субвуферные дропы.",
+        "55-105 Гц. Фундамент и тело акустической и электронной бочки Kick, нижние ноты бас-гитары.",
+        "105-200 Гц. Панч бочки, средний регистр бас-гитары, плотный синтезаторный бас.",
+        "200-380 Гц. Нижняя середина: грудной вокал, теплое тело снейра, риффы ритм-гитары.",
+        "380-700 Гц. Основной удар и резонанс рабочего барабана Snare, томы, мужской вокал.",
+        "700-1300 Гц. Средняя середина: основной тон вокала, аккорды клавишных, соло-гитары и лиды.",
+        "1300-2400 Гц. Атака рабочего барабана, щелчок снейра, хлопки Clap, звон римшота, разборчивость речи.",
+        "2400-4000 Гц. Презенс: щелчок колотушки бочки, хруст гитар, яркая атака вокала и синтезаторов.",
+        "4000-6200 Гц. Высокая перкуссия: шейкеры, тамбурин, четкая атака закрытых хай-хэтов.",
+        "6200-9200 Гц. Хай-хэты Hi-Hats: быстрые дроби закрытых и открытых хэтов в трэпе и драм-н-бэйсе.",
+        "9200-12800 Гц. Металлический звон тарелок Crash и Ride, блеск струн акустической гитары.",
+        "12800-16500 Гц. Воздух Air, верхние обертоны, дыхание вокала и хвосты реверберации."
     };
 
     private PopupWindow mCurrentInfoPopup = null;
@@ -2127,14 +2215,28 @@ public class MainActivity extends Activity {
                     if (fromUser && mAudioAnalyzer != null) {
                         float s = 0.80f + (progress / 100.0f) * 1.40f;
                         mAudioAnalyzer.setSensitivity(s);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvSensitivityValue != null) {
                             tvSensitivityValue.setText(String.format(java.util.Locale.US, "%.2fx", s));
+                        }
+                        for (int i = 0; i < AudioAnalyzer.NARROW_BANDS_COUNT; i++) {
+                            float eff = mAudioAnalyzer.getEffectiveThreshold(mAudioAnalyzer.getNarrowThreshold(i));
+                            if (studioSpectrumVisualizer != null) studioSpectrumVisualizer.setBandThreshold(i, false, eff);
+                            if (engineSpectrumVisualizer != null) engineSpectrumVisualizer.setBandThreshold(i, false, eff);
+                        }
+                        for (int i = 0; i < AudioAnalyzer.WIDE_BANDS_COUNT; i++) {
+                            float eff = mAudioAnalyzer.getEffectiveThreshold(mAudioAnalyzer.getWideThreshold(i));
+                            if (studioSpectrumVisualizer != null) studioSpectrumVisualizer.setBandThreshold(i, true, eff);
+                            if (engineSpectrumVisualizer != null) engineSpectrumVisualizer.setBandThreshold(i, true, eff);
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -2145,14 +2247,18 @@ public class MainActivity extends Activity {
                     if (fromUser && mAudioAnalyzer != null) {
                         int decay = 40 + progress;
                         mAudioAnalyzer.setDecayMs(decay);
-                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                        PulseAudioService.syncLiveParams(mAudioAnalyzer);
                         if (tvDecayValue != null) {
                             tvDecayValue.setText(decay + " ms");
                         }
                     }
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                    if (mAudioAnalyzer != null) {
+                        mAudioAnalyzer.saveSettings(MainActivity.this);
+                    }
+                }
             });
         }
 
@@ -2164,10 +2270,11 @@ public class MainActivity extends Activity {
             switchEngineBandThreshold.setOnCheckedChangeListener((view, isChecked) -> {
                 mAudioAnalyzer.setEnableBandThreshold(isChecked);
                 mAudioAnalyzer.saveSettings(MainActivity.this);
-                AudioAnalyzer sAn = PulseAudioService.getAnalyzer();
-                if (sAn != null) {
-                    sAn.setEnableBandThreshold(isChecked);
-                    sAn.saveSettings(MainActivity.this);
+                if (studioSpectrumVisualizer != null) {
+                    studioSpectrumVisualizer.setShowThresholds(isChecked);
+                }
+                if (engineSpectrumVisualizer != null) {
+                    engineSpectrumVisualizer.setShowThresholds(isChecked);
                 }
                 updateBandGainControls();
             });
@@ -2176,7 +2283,7 @@ public class MainActivity extends Activity {
         View btnInfoEngineSensitivity = findViewById(R.id.btn_info_engine_sensitivity);
         if (btnInfoEngineSensitivity != null) {
             btnInfoEngineSensitivity.setOnClickListener(v -> showInfoBubble(v, "Чувствительность удара",
-                    "Общая чувствительность детектора битов ко всем ударам трека от 0.80x до 2.20x.\n\nЧем выше значение, тем активнее подсветка реагирует на более мелкие ритмические нюансы композиции."));
+                    "Общий сдвиг всех белых линий порога сразу от 0.80x до 2.20x.\n\nЧем выше значение, тем ниже опускаются белые линии на всех столбах и тем легче зажигаются глифы. При 1.30x высота линии совпадает с процентом порога один к одному."));
         }
 
         View btnInfoEngineDecay = findViewById(R.id.btn_info_engine_decay);
@@ -2224,6 +2331,8 @@ public class MainActivity extends Activity {
         previewGlyphGtNeo5 = findViewById(R.id.preview_glyph_gt_neo5);
         tvLabelModelGt5 = findViewById(R.id.tv_label_model_gt5);
         tvLabelModelGtNeo5 = findViewById(R.id.tv_label_model_gt_neo5);
+        layoutGt3Mode = findViewById(R.id.layout_gt3_mode);
+        switchRealmeGt3 = findViewById(R.id.switch_realme_gt3);
 
         if (previewGlyphGt5 != null) {
             previewGlyphGt5.setDeviceModel(DeviceModelManager.MODEL_GT_5, true);
@@ -2237,6 +2346,16 @@ public class MainActivity extends Activity {
         }
         if (btnModelGtNeo5 != null) {
             btnModelGtNeo5.setOnClickListener(v -> selectDeviceModel(DeviceModelManager.MODEL_GT_NEO_5));
+        }
+
+        if (switchRealmeGt3 != null) {
+            switchRealmeGt3.setChecked(DeviceModelManager.isGt3Mode(this), false);
+            switchRealmeGt3.setOnCheckedChangeListener((view, isChecked) -> {
+                DeviceModelManager.setGt3Mode(MainActivity.this, isChecked);
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                int curColor = GlyphColorManager.getUnifiedColor(MainActivity.this);
+                RealmeGlyphDriver.flashSegment(RealmeGlyphDriver.LED_ALL, curColor, 350);
+            });
         }
 
         updateDeviceModelUI(DeviceModelManager.getDeviceModel(this), false);
@@ -2514,7 +2633,141 @@ public class MainActivity extends Activity {
             containerNeo5BandReaction.setVisibility(isNeo5 ? View.VISIBLE : View.GONE);
         }
 
+        if (switchRealmeGt3 != null) {
+            switchRealmeGt3.setChecked(DeviceModelManager.isGt3Mode(this), false);
+        }
+        updateGt3ToggleVisibility(isNeo5, pulseMain);
+
         updateBandPatternButtonsUI();
+    }
+
+    private void updateGt3ToggleVisibility(boolean show, boolean animate) {
+        if (layoutGt3Mode == null) return;
+
+        if (mGt3SlideAnimator != null) {
+            mGt3SlideAnimator.cancel();
+            mGt3SlideAnimator = null;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        float slideOffsetPx = 14f * density;
+
+        if (!animate) {
+            ViewGroup.LayoutParams lp = layoutGt3Mode.getLayoutParams();
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            layoutGt3Mode.setLayoutParams(lp);
+            layoutGt3Mode.setAlpha(show ? 1f : 0f);
+            layoutGt3Mode.setTranslationY(0f);
+            layoutGt3Mode.setVisibility(show ? View.VISIBLE : View.GONE);
+            return;
+        }
+
+        if (show) {
+            if (layoutGt3Mode.getVisibility() == View.VISIBLE && layoutGt3Mode.getAlpha() >= 0.99f) {
+                return;
+            }
+            int parentWidth = (layoutGt3Mode.getParent() instanceof View)
+                    ? ((View) layoutGt3Mode.getParent()).getWidth()
+                    : getResources().getDisplayMetrics().widthPixels;
+            int contentWidth = parentWidth;
+            if (layoutGt3Mode.getParent() instanceof View) {
+                View p = (View) layoutGt3Mode.getParent();
+                contentWidth = Math.max(0, p.getWidth() - p.getPaddingLeft() - p.getPaddingRight());
+            }
+            int widthSpec = View.MeasureSpec.makeMeasureSpec(contentWidth,
+                    contentWidth > 0 ? View.MeasureSpec.EXACTLY : View.MeasureSpec.UNSPECIFIED);
+            int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            layoutGt3Mode.measure(widthSpec, heightSpec);
+            final int targetHeight = Math.max(1, layoutGt3Mode.getMeasuredHeight());
+            final int startHeight = (layoutGt3Mode.getVisibility() == View.VISIBLE) ? layoutGt3Mode.getHeight() : 0;
+
+            ViewGroup.LayoutParams lp = layoutGt3Mode.getLayoutParams();
+            lp.height = startHeight;
+            layoutGt3Mode.setLayoutParams(lp);
+            layoutGt3Mode.setAlpha(0f);
+            layoutGt3Mode.setTranslationY(-slideOffsetPx);
+            layoutGt3Mode.setVisibility(View.VISIBLE);
+
+            final boolean[] canceled = {false};
+            ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(280);
+            anim.setInterpolator(new DecelerateInterpolator(2.0f));
+            anim.addUpdateListener(a -> {
+                float frac = (float) a.getAnimatedValue();
+                ViewGroup.LayoutParams params = layoutGt3Mode.getLayoutParams();
+                params.height = Math.round(startHeight + (targetHeight - startHeight) * frac);
+                layoutGt3Mode.setLayoutParams(params);
+                layoutGt3Mode.setAlpha(frac);
+                layoutGt3Mode.setTranslationY(-slideOffsetPx * (1f - frac));
+            });
+            anim.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationCancel(android.animation.Animator animation) {
+                    canceled[0] = true;
+                }
+
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (!canceled[0] && layoutGt3Mode != null) {
+                        ViewGroup.LayoutParams params = layoutGt3Mode.getLayoutParams();
+                        params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                        layoutGt3Mode.setLayoutParams(params);
+                        layoutGt3Mode.setAlpha(1f);
+                        layoutGt3Mode.setTranslationY(0f);
+                    }
+                    if (mGt3SlideAnimator == animation) {
+                        mGt3SlideAnimator = null;
+                    }
+                }
+            });
+            mGt3SlideAnimator = anim;
+            anim.start();
+        } else {
+            if (layoutGt3Mode.getVisibility() == View.GONE) {
+                return;
+            }
+            final int startHeight = layoutGt3Mode.getHeight();
+            if (startHeight <= 0) {
+                layoutGt3Mode.setVisibility(View.GONE);
+                return;
+            }
+
+            final boolean[] canceled = {false};
+            ValueAnimator anim = ValueAnimator.ofFloat(1f, 0f);
+            anim.setDuration(220);
+            anim.setInterpolator(new AccelerateInterpolator(1.6f));
+            anim.addUpdateListener(a -> {
+                float frac = (float) a.getAnimatedValue();
+                ViewGroup.LayoutParams params = layoutGt3Mode.getLayoutParams();
+                params.height = Math.round(startHeight * frac);
+                layoutGt3Mode.setLayoutParams(params);
+                layoutGt3Mode.setAlpha(frac);
+                layoutGt3Mode.setTranslationY(-slideOffsetPx * (1f - frac));
+            });
+            anim.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationCancel(android.animation.Animator animation) {
+                    canceled[0] = true;
+                }
+
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (!canceled[0] && layoutGt3Mode != null) {
+                        layoutGt3Mode.setVisibility(View.GONE);
+                        ViewGroup.LayoutParams params = layoutGt3Mode.getLayoutParams();
+                        params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                        layoutGt3Mode.setLayoutParams(params);
+                        layoutGt3Mode.setAlpha(0f);
+                        layoutGt3Mode.setTranslationY(0f);
+                    }
+                    if (mGt3SlideAnimator == animation) {
+                        mGt3SlideAnimator = null;
+                    }
+                }
+            });
+            mGt3SlideAnimator = anim;
+            anim.start();
+        }
     }
 
     private void applyThemeColors(int bgColor, int accentColor) {
@@ -2695,7 +2948,7 @@ public class MainActivity extends Activity {
         String activeId = AudioPresetManager.getActivePresetId(this);
         AudioPreset preset = AudioPresetManager.getPresetById(this, activeId);
         if (preset == null) {
-            preset = AudioPresetManager.createStudioProPreset();
+            preset = AudioPresetManager.createStandartPreset();
         }
         tvPresetDropdownName.setText(preset.name);
         int accent = ThemeManager.getAccentColor(this);
@@ -3108,26 +3361,26 @@ public class MainActivity extends Activity {
 
         final boolean[] isDeepMode = {false};
 
-        // Deep Mode: Duration buttons
-        TextView btnDeepDur20s = dialogView.findViewById(R.id.btn_deep_dur_20s);
+        // Deep Mode: Duration buttons (30s / 60s)
         TextView btnDeepDur30s = dialogView.findViewById(R.id.btn_deep_dur_30s);
-        final int[] deepDurMs = {20000};
+        TextView btnDeepDur60s = dialogView.findViewById(R.id.btn_deep_dur_60s);
+        final int[] deepDurMs = {30000};
 
         Runnable updateDeepDurUI = () -> {
-            updatePill(btnDeepDur20s, deepDurMs[0] == 20000);
             updatePill(btnDeepDur30s, deepDurMs[0] == 30000);
+            updatePill(btnDeepDur60s, deepDurMs[0] == 60000);
         };
         updateDeepDurUI.run();
 
-        if (btnDeepDur20s != null) {
-            btnDeepDur20s.setOnClickListener(v -> {
-                deepDurMs[0] = 20000;
-                updateDeepDurUI.run();
-            });
-        }
         if (btnDeepDur30s != null) {
             btnDeepDur30s.setOnClickListener(v -> {
                 deepDurMs[0] = 30000;
+                updateDeepDurUI.run();
+            });
+        }
+        if (btnDeepDur60s != null) {
+            btnDeepDur60s.setOnClickListener(v -> {
+                deepDurMs[0] = 60000;
                 updateDeepDurUI.run();
             });
         }
@@ -3244,14 +3497,22 @@ public class MainActivity extends Activity {
                     if (mAudioAnalyzer != null) {
                         mAudioAnalyzer.loadSettings(MainActivity.this);
                     }
+                    int firstEnabled = 0;
                     if (studioSpectrumVisualizer != null) {
                         studioSpectrumVisualizer.setSpectrumMode(AudioAnalyzer.SPECTRUM_MODE_WIDE);
                         for (int i = 0; i < 12; i++) {
-                            studioSpectrumVisualizer.setBandEnabled(i, true, mAudioAnalyzer.isWideBandEnabled(i));
+                            boolean en = mAudioAnalyzer.isWideBandEnabled(i);
+                            studioSpectrumVisualizer.setBandEnabled(i, true, en);
+                            if (en && firstEnabled == 0 && !mAudioAnalyzer.isWideBandEnabled(0)) {
+                                firstEnabled = i;
+                            }
                         }
                     }
-                    mSelectedBandIndex = 0;
+                    mSelectedBandIndex = firstEnabled;
                     mSelectedBandIsWide = true;
+                    if (studioSpectrumVisualizer != null) {
+                        studioSpectrumVisualizer.setSelectedBand(firstEnabled);
+                    }
                     updateStudioSpectrumUI();
                     updateBandGainControls();
                     updateBandPatternButtonsUI();
@@ -3260,6 +3521,11 @@ public class MainActivity extends Activity {
                     if (btnAutoCalibrate != null) {
                         btnAutoCalibrate.setEnabled(true);
                         btnAutoCalibrate.setText("Автокалибровка");
+                    }
+                    AudioAnalyzer svcAnalyzer = PulseAudioService.getAnalyzer();
+                    String summary = (svcAnalyzer != null) ? svcAnalyzer.getLastDeepCalibSummary() : "";
+                    if (summary != null && !summary.isEmpty()) {
+                        showInfoBubble(btnAutoCalibrate, "Глубокая калибровка готова", summary);
                     }
                 });
             }
@@ -3295,6 +3561,14 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (mAudioAnalyzer != null) {
                         mAudioAnalyzer.loadSettings(MainActivity.this);
+                        if (studioSpectrumVisualizer != null) {
+                            for (int i = 0; i < 4; i++) {
+                                studioSpectrumVisualizer.setBandEnabled(i, false, mAudioAnalyzer.isNarrowBandEnabled(i));
+                            }
+                            for (int i = 0; i < 12; i++) {
+                                studioSpectrumVisualizer.setBandEnabled(i, true, mAudioAnalyzer.isWideBandEnabled(i));
+                            }
+                        }
                     }
                     updateStudioSpectrumUI();
                     updateBandGainControls();
@@ -3345,6 +3619,24 @@ public class MainActivity extends Activity {
     private void applyAudioPreset(AudioPreset preset) {
         if (preset == null) return;
         mAudioAnalyzer.applyPreset(preset, this);
+        mSelectedBandIsWide = (mAudioAnalyzer.getSpectrumMode() == AudioAnalyzer.SPECTRUM_MODE_WIDE);
+        int firstEnabled = 0;
+        if (mSelectedBandIsWide) {
+            for (int i = 0; i < 12; i++) {
+                if (mAudioAnalyzer.isWideBandEnabled(i)) {
+                    firstEnabled = i;
+                    break;
+                }
+            }
+        } else {
+            for (int i = 0; i < 4; i++) {
+                if (mAudioAnalyzer.isNarrowBandEnabled(i)) {
+                    firstEnabled = i;
+                    break;
+                }
+            }
+        }
+        mSelectedBandIndex = firstEnabled;
         if (studioSpectrumVisualizer != null) {
             if (preset.narrowEnabled != null) {
                 for (int i = 0; i < Math.min(4, preset.narrowEnabled.length); i++) {
@@ -3356,6 +3648,7 @@ public class MainActivity extends Activity {
                     studioSpectrumVisualizer.setBandEnabled(i, true, preset.wideEnabled[i]);
                 }
             }
+            studioSpectrumVisualizer.setSelectedBand(firstEnabled);
         }
         if (engineSpectrumVisualizer != null) {
             engineSpectrumVisualizer.setSpectrumMode(mAudioAnalyzer.getSpectrumMode());
@@ -3418,7 +3711,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Удалить", (dialog, which) -> {
                     AudioPresetManager.deleteUserPreset(this, preset.id);
                     if (preset.id.equals(AudioPresetManager.getActivePresetId(this))) {
-                        AudioPreset def = AudioPresetManager.createStudioProPreset();
+                        AudioPreset def = AudioPresetManager.createStandartPreset();
                         applyAudioPreset(def);
                     } else {
                         updateAllPresetsUI();

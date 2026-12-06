@@ -18,6 +18,7 @@ public class AudioPresetManager {
     private static final String KEY_ACTIVE_PRESET_ID_GT5 = "active_preset_id_gt5";
     private static final String KEY_ACTIVE_PRESET_ID_NEO5 = "active_preset_id_neo5";
 
+    public static final String PRESET_STANDART_ID = "standart";
     public static final String PRESET_STUDIO_PRO_ID = "studio_pro";
     public static final String PRESET_NOTHING_PURE_ID = "nothing_pure";
     public static final String PRESET_PHONK_808_ID = "phonk_808";
@@ -30,50 +31,111 @@ public class AudioPresetManager {
     public static final String PRESET_NEO5_NEON_CHAOS_ID = "neo5_neon_chaos";
     public static final String PRESET_NEO5_MINIMAL_BASS_ID = "neo5_minimal_bass";
 
-    public static AudioPreset createStudioProPreset() {
-        AudioPreset p = new AudioPreset(PRESET_STUDIO_PRO_ID, "Студийный Pro", true, DeviceModelManager.MODEL_GT_5, "Базовые профили");
-        p.fftSize = 4096;
-        p.useTukeyWindow = true;
+    public static AudioPreset createStandartPreset() {
+        AudioPreset p = new AudioPreset(PRESET_STANDART_ID, "Standart", true, DeviceModelManager.MODEL_GT_5, "Базовые профили");
+        p.fftSize = 2048;
+        p.useTukeyWindow = false;
         p.patternIndex = AudioAnalyzer.PATTERN_ALL;
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.45f;
-        p.decayMs = 85;
+        p.sensitivity = 1.30f;
+        p.decayMs = 40;
         p.diagramIntervalMs = 10;
-        p.spectrumVisualGain = 1.40f;
+        p.spectrumVisualGain = 0.70f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
         p.enableLoudnessGate = true;
-        p.loudnessGateThreshold = 0.08f;
+        p.loudnessGateThreshold = 0.055f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 85;
+        p.minHoldTimeMs = 50;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 260;
+        p.maxHoldTimeMs = 401;
         p.enableFInterp = false;
         p.fInterpSpeed = 14.0f;
         p.enableRandomVariation = false;
-        p.randomVariationDepth = 0.12f;
-        p.enableLimiter = true;
-        p.narrowGains = new float[]{2.0f, 1.7f, 1.2f, 0.9f};
-        p.wideGains = new float[]{2.2f, 2.0f, 1.8f, 1.6f, 1.3f, 1.1f, 1.0f, 0.9f, 0.9f, 0.8f, 0.8f, 0.8f};
-        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_ALL};
-        p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_LEFT, AudioAnalyzer.PATTERN_RIGHT,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_TOP_LEFT, AudioAnalyzer.PATTERN_TOP_RIGHT,
-                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_ALL
+        p.randomVariationDepth = 0.10f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{1.00f, 1.38f, 1.0808889f, 1.38f};
+        p.wideGains = new float[]{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+        p.narrowPatterns = new int[]{
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_TOP_OR_BOTTOM,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_TOP_OR_RIGHT
         };
-        p.narrowThresholds = new float[]{0.15f, 0.15f, 0.15f, 0.15f};
-        p.wideThresholds = new float[]{0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f};
-        p.narrowEnabled = new boolean[]{true, true, true, true};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+        p.widePatterns = new int[]{
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_BOTTOM,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        };
+        p.narrowThresholds = new float[]{0.44f, 0.40f, 0.6841542f, 0.40f};
+        p.wideThresholds = new float[]{
+                0.82f, 0.82f, 0.75f, 0.57f, 0.75f, 0.49f,
+                0.58f, 0.49f, 0.49f, 0.45f, 0.43f, 0.28f
+        };
+        p.narrowEnabled = new boolean[]{false, true, true, true};
+        p.wideEnabled = new boolean[]{false, false, true, false, true, false, false, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, false, false, false};
         p.wideColorCycle = new boolean[12];
+        p.narrowOrRandom = new boolean[]{false, false, false, true};
+        p.wideOrRandom = new boolean[12];
+        return p;
+    }
+
+    public static AudioPreset createStudioProPreset() {
+        AudioPreset p = new AudioPreset(PRESET_STUDIO_PRO_ID, "Студийный Pro", true, DeviceModelManager.MODEL_GT_5, "Базовые профили");
+        p.fftSize = 2048;
+        p.useTukeyWindow = false;
+        p.patternIndex = AudioAnalyzer.PATTERN_ALL;
+        p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
+        p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
+        p.quickTriggerPreset = 0;
+        p.sensitivity = 1.30f;
+        p.decayMs = 62;
+        p.diagramIntervalMs = 10;
+        p.spectrumVisualGain = 1.00f;
+        p.enableBandThreshold = true;
+        p.enableBluetoothDelay = false;
+        p.bluetoothDelayMs = 150;
+        p.enableOnset = true;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.036f;
+        p.enableCentroid = false;
+        p.centroidMode = 0;
+        p.enableMinHoldTime = true;
+        p.minHoldTimeMs = 46;
+        p.enableMaxHoldTime = true;
+        p.maxHoldTimeMs = 195;
+        p.enableFInterp = false;
+        p.fInterpSpeed = 13.5f;
+        p.enableRandomVariation = false;
+        p.randomVariationDepth = 0.08f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{1.00f, 1.04f, 1.02f, 1.05f};
+        p.wideGains = new float[]{1.04f, 1.05f, 1.00f, 1.00f, 1.04f, 1.02f, 1.04f, 1.00f, 1.02f, 1.06f, 1.00f, 0.95f};
+        p.narrowPatterns = new int[]{
+                AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
+                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_LEFT_OR_RIGHT
+        };
+        // Чистая 4-ролевая сцена без наложений: 30 Гц Суб-дроп -> Верх+Низ, 60 Гц Бочка -> Низ, 500 Гц Снейр/Мелодия -> Верх, 8 кГц Хэты -> Лево/Право по очереди
+        p.widePatterns = new int[]{
+                AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        };
+        p.narrowThresholds = new float[]{0.88f, 0.74f, 0.68f, 0.60f};
+        p.wideThresholds = new float[]{0.94f, 0.76f, 0.80f, 0.74f, 0.68f, 0.70f, 0.70f, 0.72f, 0.64f, 0.60f, 0.68f, 0.74f};
+        p.narrowEnabled = new boolean[]{true, true, true, true};
+        p.wideEnabled = new boolean[]{true, true, false, false, true, false, false, false, false, true, false, false};
+        p.narrowColorCycle = new boolean[]{false, false, false, false};
+        p.wideColorCycle = new boolean[12];
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
@@ -84,137 +146,154 @@ public class AudioPresetManager {
         p.patternIndex = AudioAnalyzer.PATTERN_ALL;
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
-        p.quickTriggerPreset = AudioAnalyzer.QUICK_PRESET_KICK_BASS_ONLY;
-        p.sensitivity = 1.40f;
-        p.decayMs = 70;
+        p.quickTriggerPreset = AudioAnalyzer.QUICK_PRESET_CLASSIC_SPLIT;
+        p.sensitivity = 1.30f;
+        p.decayMs = 54;
         p.diagramIntervalMs = 10;
-        p.spectrumVisualGain = 1.30f;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLoudnessGate = false;
-        p.loudnessGateThreshold = 0.15f;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.034f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 80;
-        p.enableMaxHoldTime = false;
-        p.maxHoldTimeMs = 250;
+        p.minHoldTimeMs = 42;
+        p.enableMaxHoldTime = true;
+        p.maxHoldTimeMs = 175;
         p.enableFInterp = false;
-        p.fInterpSpeed = 12.0f;
+        p.fInterpSpeed = 14.0f;
         p.enableRandomVariation = false;
-        p.randomVariationDepth = 0.15f;
+        p.randomVariationDepth = 0.08f;
         p.enableLimiter = false;
-        p.narrowGains = new float[]{1.0f, 1.0f, 1.0f, 1.0f};
-        p.wideGains = new float[]{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
-        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF};
-        p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_LEFT, AudioAnalyzer.PATTERN_RIGHT,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_TOP_LEFT, AudioAnalyzer.PATTERN_TOP_RIGHT,
-                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_ALL
+        p.narrowGains = new float[]{1.02f, 1.06f, 1.04f, 1.08f};
+        p.wideGains = new float[]{1.02f, 1.06f, 1.00f, 1.00f, 1.04f, 1.02f, 1.04f, 1.00f, 1.04f, 1.08f, 1.00f, 0.94f};
+        p.narrowPatterns = new int[]{
+                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
+                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_LEFT_OR_RIGHT
         };
-        p.narrowThresholds = new float[]{0.15f, 0.15f, 0.15f, 0.15f};
-        p.wideThresholds = new float[]{0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f};
-        p.narrowEnabled = new boolean[]{true, true, false, false};
-        p.wideEnabled = new boolean[]{true, true, true, true, false, false, false, false, false, false, false, false};
+        p.widePatterns = new int[]{
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        };
+        p.narrowThresholds = new float[]{0.86f, 0.72f, 0.66f, 0.58f};
+        p.wideThresholds = new float[]{0.92f, 0.74f, 0.78f, 0.72f, 0.66f, 0.68f, 0.68f, 0.70f, 0.62f, 0.58f, 0.66f, 0.72f};
+        p.narrowEnabled = new boolean[]{true, true, true, true};
+        p.wideEnabled = new boolean[]{false, true, false, false, true, false, false, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, false, false, false};
         p.wideColorCycle = new boolean[12];
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
     public static AudioPreset createPhonk808Preset() {
         AudioPreset p = new AudioPreset(PRESET_PHONK_808_ID, "Phonk / 808 Bass", true, DeviceModelManager.MODEL_GT_5, "Базовые профили");
         p.fftSize = 2048;
-        p.useTukeyWindow = true;
+        p.useTukeyWindow = false;
         p.patternIndex = AudioAnalyzer.PATTERN_ALL;
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.20f;
-        p.decayMs = 130;
-        p.diagramIntervalMs = 15;
-        p.spectrumVisualGain = 1.50f;
+        p.sensitivity = 1.30f;
+        p.decayMs = 64;
+        p.diagramIntervalMs = 10;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
         p.enableLoudnessGate = true;
-        p.loudnessGateThreshold = 0.10f;
+        p.loudnessGateThreshold = 0.044f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 90;
+        p.minHoldTimeMs = 48;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 300;
-        p.enableFInterp = true;
-        p.fInterpSpeed = 10.0f;
+        p.maxHoldTimeMs = 205;
+        p.enableFInterp = false;
+        p.fInterpSpeed = 13.0f;
         p.enableRandomVariation = false;
-        p.randomVariationDepth = 0.15f;
-        p.enableLimiter = true;
-        p.narrowGains = new float[]{2.2f, 1.8f, 1.0f, 0.8f};
-        p.wideGains = new float[]{2.4f, 2.2f, 2.0f, 1.5f, 1.2f, 1.0f, 0.9f, 0.8f, 0.8f, 0.7f, 0.7f, 0.7f};
-        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF};
-        p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP_BOTTOM,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
-                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
-                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        p.randomVariationDepth = 0.08f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{1.08f, 1.06f, 1.04f, 1.04f};
+        p.wideGains = new float[]{1.10f, 1.08f, 1.02f, 0.96f, 1.04f, 1.08f, 1.06f, 1.00f, 1.02f, 1.08f, 0.96f, 0.90f};
+        p.narrowPatterns = new int[]{
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_BOTTOM,
+                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_LEFT_OR_RIGHT
         };
-        p.narrowThresholds = new float[]{0.18f, 0.18f, 0.15f, 0.15f};
-        p.wideThresholds = new float[]{0.15f, 0.15f, 0.15f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f};
-        p.narrowEnabled = new boolean[]{true, true, false, false};
-        p.wideEnabled = new boolean[]{true, true, true, true, false, false, false, false, false, false, false, false};
+        // Phonk 808: 30 Гц 808-дроп -> Все глифы, 60 Гц Бочка -> Низ, 1 кГц Ковбелл -> Верх, 8 кГц Трэп-хэты -> Лево/Право по очереди
+        p.widePatterns = new int[]{
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_TOP,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        };
+        p.narrowThresholds = new float[]{0.94f, 0.82f, 0.74f, 0.64f};
+        p.wideThresholds = new float[]{0.98f, 0.84f, 0.86f, 0.80f, 0.76f, 0.74f, 0.74f, 0.76f, 0.68f, 0.64f, 0.72f, 0.78f};
+        p.narrowEnabled = new boolean[]{true, true, true, true};
+        p.wideEnabled = new boolean[]{true, true, false, false, false, true, false, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, false, false, false};
         p.wideColorCycle = new boolean[12];
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
     public static AudioPreset createRockDrumsPreset() {
         AudioPreset p = new AudioPreset(PRESET_ROCK_DRUMS_ID, "Rock / Drums", true, DeviceModelManager.MODEL_GT_5, "Базовые профили");
-        p.fftSize = 1024;
+        p.fftSize = 2048;
         p.useTukeyWindow = false;
         p.patternIndex = AudioAnalyzer.PATTERN_TOP_BOTTOM;
-        p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
-        p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
+        p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
+        p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
         p.quickTriggerPreset = AudioAnalyzer.QUICK_PRESET_CLASSIC_SPLIT;
         p.sensitivity = 1.30f;
-        p.decayMs = 80;
+        p.decayMs = 60;
         p.diagramIntervalMs = 10;
-        p.spectrumVisualGain = 1.40f;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLoudnessGate = false;
-        p.loudnessGateThreshold = 0.15f;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.036f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 80;
+        p.minHoldTimeMs = 44;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 220;
+        p.maxHoldTimeMs = 190;
         p.enableFInterp = false;
-        p.fInterpSpeed = 12.0f;
-        p.enableRandomVariation = true;
-        p.randomVariationDepth = 0.15f;
-        p.enableLimiter = true;
-        p.narrowGains = new float[]{1.1f, 1.4f, 1.5f, 1.1f};
-        p.wideGains = new float[]{1.1f, 1.3f, 1.4f, 1.5f, 1.2f, 1.1f, 1.0f, 1.0f, 0.9f, 0.9f, 0.9f, 0.9f};
-        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_TOP};
-        p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_LEFT, AudioAnalyzer.PATTERN_RIGHT,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_TOP_LEFT, AudioAnalyzer.PATTERN_TOP_RIGHT,
-                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_ALL
+        p.fInterpSpeed = 13.0f;
+        p.enableRandomVariation = false;
+        p.randomVariationDepth = 0.08f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{0.98f, 1.06f, 1.06f, 1.04f};
+        p.wideGains = new float[]{0.98f, 1.08f, 1.04f, 1.02f, 1.08f, 1.04f, 1.06f, 1.02f, 1.02f, 1.06f, 1.02f, 0.94f};
+        p.narrowPatterns = new int[]{
+                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
+                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_LEFT_OR_RIGHT
         };
-        p.narrowThresholds = new float[]{0.15f, 0.15f, 0.15f, 0.15f};
-        p.wideThresholds = new float[]{0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f};
+        // Rock Drums: 60 Гц Бочка -> Низ, 500 Гц Малый барабан -> Верх, 8 кГц Тарелки -> Лево/Право по очереди
+        p.widePatterns = new int[]{
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        };
+        p.narrowThresholds = new float[]{0.86f, 0.74f, 0.68f, 0.62f};
+        p.wideThresholds = new float[]{0.92f, 0.74f, 0.78f, 0.74f, 0.68f, 0.70f, 0.72f, 0.74f, 0.66f, 0.62f, 0.68f, 0.74f};
         p.narrowEnabled = new boolean[]{true, true, true, true};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+        p.wideEnabled = new boolean[]{false, true, false, false, true, false, false, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, false, false, false};
         p.wideColorCycle = new boolean[12];
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
@@ -226,42 +305,47 @@ public class AudioPresetManager {
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
         p.quickTriggerPreset = AudioAnalyzer.QUICK_PRESET_CLUB_DRIVE;
-        p.sensitivity = 1.25f;
-        p.decayMs = 90;
+        p.sensitivity = 1.30f;
+        p.decayMs = 52;
         p.diagramIntervalMs = 8;
-        p.spectrumVisualGain = 1.45f;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLoudnessGate = false;
-        p.loudnessGateThreshold = 0.15f;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.042f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 75;
+        p.minHoldTimeMs = 40;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 240;
+        p.maxHoldTimeMs = 168;
         p.enableFInterp = false;
         p.fInterpSpeed = 15.0f;
-        p.enableRandomVariation = true;
-        p.randomVariationDepth = 0.10f;
-        p.enableLimiter = true;
-        p.narrowGains = new float[]{1.2f, 1.3f, 1.3f, 1.4f};
-        p.wideGains = new float[]{1.2f, 1.3f, 1.3f, 1.2f, 1.2f, 1.3f, 1.4f, 1.3f, 1.2f, 1.1f, 1.1f, 1.1f};
-        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_ALL};
-        p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_BOTTOM,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_LEFT, AudioAnalyzer.PATTERN_RIGHT,
-                AudioAnalyzer.PATTERN_LEFT_RIGHT, AudioAnalyzer.PATTERN_TOP_LEFT, AudioAnalyzer.PATTERN_TOP_RIGHT,
-                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_TOP_BOTTOM, AudioAnalyzer.PATTERN_ALL
+        p.enableRandomVariation = false;
+        p.randomVariationDepth = 0.08f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{1.04f, 1.06f, 1.04f, 1.06f};
+        p.wideGains = new float[]{1.06f, 1.08f, 1.02f, 1.00f, 1.04f, 1.04f, 1.06f, 1.02f, 1.06f, 1.08f, 1.00f, 0.94f};
+        p.narrowPatterns = new int[]{
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_BOTTOM,
+                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_LEFT_OR_RIGHT
         };
-        p.narrowThresholds = new float[]{0.15f, 0.15f, 0.15f, 0.15f};
-        p.wideThresholds = new float[]{0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f};
+        p.widePatterns = new int[]{
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_BOTTOM, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_TOP, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_LEFT_OR_RIGHT, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
+        };
+        p.narrowThresholds = new float[]{0.94f, 0.78f, 0.72f, 0.62f};
+        p.wideThresholds = new float[]{0.98f, 0.80f, 0.84f, 0.78f, 0.74f, 0.74f, 0.72f, 0.74f, 0.66f, 0.62f, 0.70f, 0.76f};
         p.narrowEnabled = new boolean[]{true, true, true, true};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+        p.wideEnabled = new boolean[]{true, true, false, false, false, false, true, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, true, false, true};
-        p.wideColorCycle = new boolean[]{false, false, false, false, true, false, true, false, true, false, true, false};
+        p.wideColorCycle = new boolean[]{false, false, false, false, false, false, true, false, false, true, false, false};
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
@@ -273,41 +357,43 @@ public class AudioPresetManager {
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.35f;
-        p.decayMs = 65;
+        p.sensitivity = 1.30f;
+        p.decayMs = 56;
         p.diagramIntervalMs = 10;
-        p.spectrumVisualGain = 1.40f;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLoudnessGate = false;
-        p.loudnessGateThreshold = 0.15f;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.038f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 85;
+        p.minHoldTimeMs = 46;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 220;
+        p.maxHoldTimeMs = 185;
         p.enableFInterp = false;
         p.fInterpSpeed = 12.0f;
         p.enableRandomVariation = false;
-        p.randomVariationDepth = 0.15f;
+        p.randomVariationDepth = 0.08f;
         p.enableLimiter = false;
-        p.narrowGains = new float[]{1.3f, 1.4f, 1.2f, 1.0f};
-        p.wideGains = new float[]{1.2f, 1.3f, 1.3f, 1.2f, 1.2f, 1.1f, 1.1f, 1.0f, 1.0f, 0.9f, 0.9f, 0.9f};
-        p.narrowThresholds = new float[]{0.14f, 0.14f, 0.12f, 0.15f};
-        p.wideThresholds = new float[]{0.14f, 0.14f, 0.14f, 0.12f, 0.12f, 0.12f, 0.12f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f};
+        p.narrowGains = new float[]{1.04f, 1.06f, 1.04f, 1.00f};
+        p.wideGains = new float[]{1.06f, 1.06f, 1.02f, 1.00f, 1.06f, 1.02f, 1.04f, 1.00f, 1.00f, 1.02f, 0.96f, 0.90f};
+        p.narrowThresholds = new float[]{0.86f, 0.74f, 0.68f, 0.66f};
+        p.wideThresholds = new float[]{0.92f, 0.76f, 0.80f, 0.76f, 0.68f, 0.72f, 0.72f, 0.74f, 0.68f, 0.66f, 0.72f, 0.78f};
         p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF};
         p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL,
-                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
                 AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
         };
         p.narrowEnabled = new boolean[]{true, true, true, false};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, false, false, false, false, false, false};
+        p.wideEnabled = new boolean[]{true, true, false, false, true, false, false, false, false, false, false, false};
         p.narrowColorCycle = new boolean[]{false, false, true, false};
-        p.wideColorCycle = new boolean[]{false, false, false, false, true, true, false, false, false, false, false, false};
+        p.wideColorCycle = new boolean[]{false, false, false, false, true, false, false, false, false, false, false, false};
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
@@ -319,87 +405,91 @@ public class AudioPresetManager {
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.40f;
-        p.decayMs = 55;
+        p.sensitivity = 1.30f;
+        p.decayMs = 52;
         p.diagramIntervalMs = 10;
-        p.spectrumVisualGain = 1.40f;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLoudnessGate = false;
-        p.loudnessGateThreshold = 0.15f;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.036f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 78;
+        p.minHoldTimeMs = 42;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 200;
+        p.maxHoldTimeMs = 175;
         p.enableFInterp = false;
         p.fInterpSpeed = 14.0f;
         p.enableRandomVariation = false;
-        p.randomVariationDepth = 0.15f;
+        p.randomVariationDepth = 0.08f;
         p.enableLimiter = false;
-        p.narrowGains = new float[]{1.2f, 1.3f, 1.2f, 1.4f};
-        p.wideGains = new float[]{1.2f, 1.3f, 1.2f, 1.1f, 1.1f, 1.0f, 1.0f, 1.1f, 1.2f, 1.4f, 1.3f, 1.2f};
-        p.narrowThresholds = new float[]{0.14f, 0.14f, 0.13f, 0.10f};
-        p.wideThresholds = new float[]{0.14f, 0.14f, 0.14f, 0.13f, 0.13f, 0.12f, 0.12f, 0.11f, 0.10f, 0.10f, 0.10f, 0.12f};
+        p.narrowGains = new float[]{1.04f, 1.06f, 1.02f, 1.08f};
+        p.wideGains = new float[]{1.04f, 1.06f, 1.02f, 1.00f, 1.02f, 1.00f, 1.02f, 1.02f, 1.06f, 1.08f, 1.00f, 0.94f};
+        p.narrowThresholds = new float[]{0.86f, 0.74f, 0.72f, 0.60f};
+        p.wideThresholds = new float[]{0.92f, 0.76f, 0.80f, 0.76f, 0.72f, 0.74f, 0.74f, 0.74f, 0.64f, 0.60f, 0.68f, 0.74f};
         p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_COLOR_CYCLE};
         p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL,
-                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_COLOR_CYCLE,
-                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
         };
         p.narrowEnabled = new boolean[]{true, true, true, true};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+        p.wideEnabled = new boolean[]{true, true, false, false, true, false, false, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, false, false, true};
-        p.wideColorCycle = new boolean[]{false, false, false, false, false, false, false, true, true, true, true, true};
+        p.wideColorCycle = new boolean[]{false, false, false, false, false, false, false, false, false, true, false, false};
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
     public static AudioPreset createNeo5FullDrivePreset() {
         AudioPreset p = new AudioPreset(PRESET_NEO5_FULL_DRIVE_ID, "Полный драйв", true, DeviceModelManager.MODEL_GT_NEO_5, "Базовые профили");
         p.fftSize = 2048;
-        p.useTukeyWindow = true;
+        p.useTukeyWindow = false;
         p.patternIndex = AudioAnalyzer.PATTERN_ALL;
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.45f;
-        p.decayMs = 70;
+        p.sensitivity = 1.30f;
+        p.decayMs = 58;
         p.diagramIntervalMs = 8;
-        p.spectrumVisualGain = 1.50f;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLimiter = true;
+        p.enableLimiter = false;
         p.enableLoudnessGate = true;
-        p.loudnessGateThreshold = 0.07f;
+        p.loudnessGateThreshold = 0.040f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 75;
+        p.minHoldTimeMs = 44;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 220;
+        p.maxHoldTimeMs = 185;
         p.enableFInterp = false;
         p.fInterpSpeed = 15.0f;
-        p.enableRandomVariation = true;
-        p.randomVariationDepth = 0.10f;
-        p.narrowGains = new float[]{1.4f, 1.4f, 1.3f, 1.2f};
-        p.wideGains = new float[]{1.4f, 1.4f, 1.3f, 1.3f, 1.2f, 1.2f, 1.1f, 1.1f, 1.1f, 1.0f, 1.0f, 1.0f};
-        p.narrowThresholds = new float[]{0.11f, 0.11f, 0.12f, 0.13f};
-        p.wideThresholds = new float[]{0.11f, 0.11f, 0.11f, 0.12f, 0.12f, 0.12f, 0.12f, 0.12f, 0.13f, 0.13f, 0.13f, 0.13f};
+        p.enableRandomVariation = false;
+        p.randomVariationDepth = 0.08f;
+        p.narrowGains = new float[]{1.04f, 1.08f, 1.04f, 1.06f};
+        p.wideGains = new float[]{1.06f, 1.08f, 1.02f, 1.00f, 1.06f, 1.04f, 1.06f, 1.02f, 1.04f, 1.06f, 1.00f, 0.94f};
+        p.narrowThresholds = new float[]{0.88f, 0.76f, 0.70f, 0.62f};
+        p.wideThresholds = new float[]{0.94f, 0.78f, 0.82f, 0.76f, 0.70f, 0.72f, 0.70f, 0.74f, 0.66f, 0.62f, 0.70f, 0.76f};
         p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE};
         p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE,
-                AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE,
-                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
         };
         p.narrowEnabled = new boolean[]{true, true, true, true};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+        p.wideEnabled = new boolean[]{true, true, false, false, true, false, false, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, false, true, true};
-        p.wideColorCycle = new boolean[]{false, false, false, true, true, true, true, true, true, false, false, false};
+        p.wideColorCycle = new boolean[]{false, false, false, false, true, false, false, false, false, true, false, false};
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
@@ -411,87 +501,91 @@ public class AudioPresetManager {
         p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
         p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.50f;
-        p.decayMs = 50;
-        p.diagramIntervalMs = 6;
-        p.spectrumVisualGain = 1.60f;
+        p.sensitivity = 1.30f;
+        p.decayMs = 48;
+        p.diagramIntervalMs = 8;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
-        p.enableLoudnessGate = false;
-        p.loudnessGateThreshold = 0.15f;
+        p.enableLoudnessGate = true;
+        p.loudnessGateThreshold = 0.036f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 75;
+        p.minHoldTimeMs = 40;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 180;
+        p.maxHoldTimeMs = 160;
         p.enableFInterp = false;
         p.fInterpSpeed = 16.0f;
-        p.enableRandomVariation = true;
-        p.randomVariationDepth = 0.20f;
-        p.enableLimiter = true;
-        p.narrowGains = new float[]{1.3f, 1.4f, 1.4f, 1.2f};
-        p.wideGains = new float[]{1.3f, 1.4f, 1.4f, 1.3f, 1.3f, 1.2f, 1.2f, 1.3f, 1.4f, 1.3f, 1.2f, 1.1f};
-        p.narrowThresholds = new float[]{0.11f, 0.11f, 0.10f, 0.12f};
-        p.wideThresholds = new float[]{0.11f, 0.11f, 0.11f, 0.10f, 0.10f, 0.10f, 0.11f, 0.11f, 0.11f, 0.12f, 0.12f, 0.12f};
-        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE};
+        p.enableRandomVariation = false;
+        p.randomVariationDepth = 0.10f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{1.06f, 1.08f, 1.06f, 1.08f};
+        p.wideGains = new float[]{1.06f, 1.08f, 1.04f, 1.02f, 1.06f, 1.04f, 1.06f, 1.04f, 1.06f, 1.08f, 1.00f, 0.94f};
+        p.narrowThresholds = new float[]{0.84f, 0.72f, 0.66f, 0.58f};
+        p.wideThresholds = new float[]{0.90f, 0.74f, 0.78f, 0.74f, 0.66f, 0.70f, 0.68f, 0.72f, 0.64f, 0.58f, 0.68f, 0.74f};
+        p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE};
         p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE,
-                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE,
-                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_ALL
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_FLASH_AND_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_COLOR_CYCLE, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
         };
         p.narrowEnabled = new boolean[]{true, true, true, true};
-        p.wideEnabled = new boolean[]{true, true, true, true, true, true, true, true, true, true, true, true};
+        p.wideEnabled = new boolean[]{true, true, false, false, true, false, true, false, false, true, false, false};
         p.narrowColorCycle = new boolean[]{false, true, true, true};
-        p.wideColorCycle = new boolean[]{false, true, false, true, true, true, true, true, true, false, true, false};
+        p.wideColorCycle = new boolean[]{false, true, false, false, true, false, true, false, false, true, false, false};
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
     public static AudioPreset createNeo5MinimalBassPreset() {
         AudioPreset p = new AudioPreset(PRESET_NEO5_MINIMAL_BASS_ID, "Минимал бас", true, DeviceModelManager.MODEL_GT_NEO_5, "Базовые профили");
         p.fftSize = 2048;
-        p.useTukeyWindow = true;
+        p.useTukeyWindow = false;
         p.patternIndex = AudioAnalyzer.PATTERN_ALL;
-        p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_NARROW;
-        p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_FAST;
+        p.spectrumMode = AudioAnalyzer.SPECTRUM_MODE_WIDE;
+        p.studioAnalysisMode = AudioAnalyzer.STUDIO_MODE_DEEP;
         p.quickTriggerPreset = 0;
-        p.sensitivity = 1.20f;
-        p.decayMs = 110;
-        p.diagramIntervalMs = 12;
-        p.spectrumVisualGain = 1.35f;
+        p.sensitivity = 1.30f;
+        p.decayMs = 76;
+        p.diagramIntervalMs = 10;
+        p.spectrumVisualGain = 1.00f;
         p.enableBandThreshold = true;
         p.enableBluetoothDelay = false;
         p.bluetoothDelayMs = 150;
         p.enableOnset = true;
         p.enableLoudnessGate = true;
-        p.loudnessGateThreshold = 0.12f;
+        p.loudnessGateThreshold = 0.044f;
         p.enableCentroid = false;
         p.centroidMode = 0;
         p.enableMinHoldTime = true;
-        p.minHoldTimeMs = 90;
+        p.minHoldTimeMs = 52;
         p.enableMaxHoldTime = true;
-        p.maxHoldTimeMs = 280;
-        p.enableFInterp = true;
-        p.fInterpSpeed = 10.0f;
+        p.maxHoldTimeMs = 225;
+        p.enableFInterp = false;
+        p.fInterpSpeed = 11.0f;
         p.enableRandomVariation = false;
-        p.randomVariationDepth = 0.15f;
-        p.enableLimiter = true;
-        p.narrowGains = new float[]{1.5f, 1.6f, 1.0f, 1.0f};
-        p.wideGains = new float[]{1.6f, 1.6f, 1.4f, 1.2f, 1.0f, 0.9f, 0.8f, 0.8f, 0.8f, 0.7f, 0.7f, 0.7f};
-        p.narrowThresholds = new float[]{0.18f, 0.18f, 0.20f, 0.20f};
-        p.wideThresholds = new float[]{0.18f, 0.18f, 0.18f, 0.16f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f};
+        p.randomVariationDepth = 0.08f;
+        p.enableLimiter = false;
+        p.narrowGains = new float[]{1.08f, 1.08f, 1.00f, 1.00f};
+        p.wideGains = new float[]{1.10f, 1.08f, 1.02f, 0.98f, 0.94f, 0.92f, 0.92f, 0.92f, 0.90f, 0.90f, 0.88f, 0.85f};
+        p.narrowThresholds = new float[]{0.86f, 0.76f, 0.80f, 0.80f};
+        p.wideThresholds = new float[]{0.88f, 0.76f, 0.82f, 0.82f, 0.82f, 0.82f, 0.82f, 0.82f, 0.80f, 0.80f, 0.82f, 0.84f};
         p.narrowPatterns = new int[]{AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF};
         p.widePatterns = new int[]{
-                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF,
+                AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_ALL, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
                 AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF,
                 AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF, AudioAnalyzer.PATTERN_OFF
         };
         p.narrowEnabled = new boolean[]{true, true, false, false};
-        p.wideEnabled = new boolean[]{true, true, true, false, false, false, false, false, false, false, false, false};
+        p.wideEnabled = new boolean[]{true, true, false, false, false, false, false, false, false, false, false, false};
         p.narrowColorCycle = new boolean[]{false, false, false, false};
         p.wideColorCycle = new boolean[12];
+        p.narrowOrRandom = new boolean[]{false, false, false, false};
+        p.wideOrRandom = new boolean[12];
         return p;
     }
 
@@ -504,6 +598,7 @@ public class AudioPresetManager {
             list.add(createNeo5NeonChaosPreset());
             list.add(createNeo5MinimalBassPreset());
         } else {
+            list.add(createStandartPreset());
             list.add(createStudioProPreset());
             list.add(createNothingPurePreset());
             list.add(createPhonk808Preset());
@@ -539,9 +634,9 @@ public class AudioPresetManager {
     public static AudioPreset getPresetById(Context context, String id) {
         if (id == null) {
             boolean isNeo5 = (context != null) && DeviceModelManager.isGtNeo5(context);
-            return isNeo5 ? createNeo5BassSnarePreset() : createStudioProPreset();
+            return isNeo5 ? createNeo5BassSnarePreset() : createStandartPreset();
         }
-        if ("ue5_blueprint".equals(id)) return createStudioProPreset();
+        if ("ue5_blueprint".equals(id)) return createStandartPreset();
 
         if (PRESET_NEO5_BASS_SNARE_ID.equals(id)) return createNeo5BassSnarePreset();
         if (PRESET_NEO5_BASS_HIHAT_ID.equals(id)) return createNeo5BassHihatPreset();
@@ -549,6 +644,7 @@ public class AudioPresetManager {
         if (PRESET_NEO5_NEON_CHAOS_ID.equals(id)) return createNeo5NeonChaosPreset();
         if (PRESET_NEO5_MINIMAL_BASS_ID.equals(id)) return createNeo5MinimalBassPreset();
 
+        if (PRESET_STANDART_ID.equals(id)) return createStandartPreset();
         if (PRESET_STUDIO_PRO_ID.equals(id)) return createStudioProPreset();
         if (PRESET_NOTHING_PURE_ID.equals(id)) return createNothingPurePreset();
         if (PRESET_PHONK_808_ID.equals(id)) return createPhonk808Preset();
@@ -563,7 +659,7 @@ public class AudioPresetManager {
         }
 
         boolean isNeo5 = (context != null) && DeviceModelManager.isGtNeo5(context);
-        return isNeo5 ? createNeo5BassSnarePreset() : createStudioProPreset();
+        return isNeo5 ? createNeo5BassSnarePreset() : createStandartPreset();
     }
 
     public static void saveUserPreset(Context context, AudioPreset newPreset) {
@@ -625,23 +721,23 @@ public class AudioPresetManager {
     }
 
     public static String getActivePresetId(Context context) {
-        if (context == null) return PRESET_STUDIO_PRO_ID;
+        if (context == null) return PRESET_STANDART_ID;
         int model = DeviceModelManager.getDeviceModel(context);
         return getActivePresetId(context, model);
     }
 
     public static String getActivePresetId(Context context, int deviceModel) {
-        if (context == null) return (deviceModel == DeviceModelManager.MODEL_GT_NEO_5) ? PRESET_NEO5_BASS_SNARE_ID : PRESET_STUDIO_PRO_ID;
+        if (context == null) return (deviceModel == DeviceModelManager.MODEL_GT_NEO_5) ? PRESET_NEO5_BASS_SNARE_ID : PRESET_STANDART_ID;
         SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         if (deviceModel == DeviceModelManager.MODEL_GT_NEO_5) {
             return sp.getString(KEY_ACTIVE_PRESET_ID_NEO5, PRESET_NEO5_BASS_SNARE_ID);
         } else {
             String id = sp.getString(KEY_ACTIVE_PRESET_ID_GT5, null);
             if (id == null) {
-                id = sp.getString(KEY_ACTIVE_PRESET_ID, PRESET_STUDIO_PRO_ID);
+                id = sp.getString(KEY_ACTIVE_PRESET_ID, PRESET_STANDART_ID);
             }
             if ("ue5_blueprint".equals(id)) {
-                id = PRESET_STUDIO_PRO_ID;
+                id = PRESET_STANDART_ID;
             }
             return id;
         }

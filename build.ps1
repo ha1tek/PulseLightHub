@@ -9,7 +9,7 @@ $env:PATH = "$jdk\bin;$env:PATH"
 $javac = "$jdk\bin\javac.exe"
 $jar = "$jdk\bin\jar.exe"
 $adb = "C:\platform-tools\adb.exe"
-$device = "192.168.1.3:43331"
+$device = "192.168.1.3:40399"
 
 Write-Host "=== Building PulseLightHub (Offline Architecture) ==="
 New-Item -ItemType Directory -Force -Path "$projectDir\build\gen", "$projectDir\build\classes", "$projectDir\build\dex" | Out-Null
@@ -33,8 +33,10 @@ $javaFiles = Get-ChildItem -Recurse "$projectDir\src\main\java\*.java", "$projec
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 Write-Host "--- 4. Running D8 dexer ---"
-$classFiles = Get-ChildItem -Recurse "$projectDir\build\classes\*.class" | Select-Object -ExpandProperty FullName
-& "$buildTools\d8.bat" --min-api 26 --lib "$androidJar" --output "$projectDir\build\dex" $classFiles
+Remove-Item -Force "$projectDir\build\classes.jar" -ErrorAction SilentlyContinue
+& $jar -cf "$projectDir\build\classes.jar" -C "$projectDir\build\classes" .
+if ($LASTEXITCODE -ne 0) { throw "jar classes failed" }
+& "$buildTools\d8.bat" --min-api 26 --lib "$androidJar" --output "$projectDir\build\dex" "$projectDir\build\classes.jar"
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
 Write-Host "--- 5. Adding dex to APK ---"

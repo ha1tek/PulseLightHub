@@ -988,7 +988,7 @@
                                 android:id="@+id/tv_spectrum_gain_val"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1.40x"
+                                android:text="1.00x"
                                 android:textColor="@color/volt_lime"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -1008,7 +1008,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:max="50"
-                            android:progress="18"
+                            android:progress="10"
                             android:progressDrawable="@drawable/seek_thick_track"
                             android:thumb="@drawable/seek_thick_thumb"
                             android:splitTrack="false"
@@ -1239,7 +1239,7 @@
                                 android:id="@+id/tv_selected_band_thresh_val"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="15%"
+                                android:text="48%"
                                 android:textColor="@color/volt_lime"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1249,7 +1249,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Отсечение тихого звука: глиф зажигается только при превышении"
+                            android:text="Белая линия на столбе: глиф вспыхивает при пересечении"
                             android:textColor="@color/text_secondary"
                             android:textSize="10sp" />
 
@@ -1258,8 +1258,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:max="80"
-                            android:progress="15"
+                            android:max="200"
+                            android:progress="48"
                             android:progressDrawable="@drawable/seek_thick_track"
                             android:thumb="@drawable/seek_thick_thumb"
                             android:splitTrack="false"
@@ -2702,6 +2702,59 @@
                                 android:textSize="13sp"
                                 android:textStyle="bold"
                                 android:letterSpacing="0.06" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Smoothly expandable Realme GT 3 toggle (visible when GT Neo 5 layout is active) -->
+                    <LinearLayout
+                        android:id="@+id/layout_gt3_mode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        android:clipToPadding="false">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="14dp"
+                            android:layout_marginBottom="12dp"
+                            android:background="@color/border_subtle" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:paddingEnd="12dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="У меня Realme GT 3"
+                                    android:textColor="@color/text_white"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="3dp"
+                                    android:text="Глобальная версия GT Neo 5 — код транзакции 70 вместо 75"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <com.antigravity.pulselight.ModernSwitch
+                                android:id="@+id/switch_realme_gt3"
+                                android:layout_width="48dp"
+                                android:layout_height="28dp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>

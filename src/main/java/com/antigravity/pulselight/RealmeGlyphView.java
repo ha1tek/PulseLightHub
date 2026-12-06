@@ -104,47 +104,47 @@ public class RealmeGlyphView extends View {
 
         mChassisBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mChassisBgPaint.setStyle(Paint.Style.FILL);
-        mChassisBgPaint.setColor(0xFF101012);
+        mChassisBgPaint.setColor(Color.parseColor("#0C0E14"));
 
         mChassisBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mChassisBorderPaint.setStyle(Paint.Style.STROKE);
-        mChassisBorderPaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
-        mChassisBorderPaint.setColor(0x1CEDEDED);
+        mChassisBorderPaint.setStrokeWidth(1.8f);
+        mChassisBorderPaint.setColor(Color.parseColor("#1B202A"));
 
         mCarbonStripePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mCarbonStripePaint.setStyle(Paint.Style.STROKE);
-        mCarbonStripePaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
-        mCarbonStripePaint.setColor(0xFF18181B);
+        mCarbonStripePaint.setStrokeWidth(1.2f);
+        mCarbonStripePaint.setColor(Color.parseColor("#141822"));
 
         mBadgeFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBadgeFillPaint.setStyle(Paint.Style.FILL);
-        mBadgeFillPaint.setColor(0xFF161618);
+        mBadgeFillPaint.setColor(Color.parseColor("#12151D"));
 
         mBadgeStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBadgeStrokePaint.setStyle(Paint.Style.STROKE);
-        mBadgeStrokePaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
-        mBadgeStrokePaint.setColor(0x1AEDEDED);
+        mBadgeStrokePaint.setStrokeWidth(1.5f);
+        mBadgeStrokePaint.setColor(Color.parseColor("#262E3D"));
 
         mSnapdragonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mSnapdragonPaint.setStyle(Paint.Style.STROKE);
-        mSnapdragonPaint.setStrokeWidth(2.0f);
-        mSnapdragonPaint.setColor(0xFF3A3A40);
+        mSnapdragonPaint.setStrokeWidth(2.2f);
+        mSnapdragonPaint.setColor(Color.parseColor("#3B455B"));
 
         mWatermarkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mWatermarkPaint.setColor(0xFF28282C);
-        mWatermarkPaint.setLetterSpacing(0.10f);
+        mWatermarkPaint.setColor(Color.parseColor("#222836"));
+        mWatermarkPaint.setLetterSpacing(0.14f);
         mWatermarkPaint.setTextSize(22f);
 
         mBracketPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBracketPaint.setStyle(Paint.Style.FILL);
-        mBracketPaint.setColor(0xFF161619);
+        mBracketPaint.setColor(Color.parseColor("#080A0E"));
 
         // Off-state dark frosted diffuser track
         mTrackOffPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mTrackOffPaint.setStyle(Paint.Style.STROKE);
         mTrackOffPaint.setStrokeCap(Paint.Cap.ROUND);
         mTrackOffPaint.setStrokeJoin(Paint.Join.ROUND);
-        mTrackOffPaint.setColor(0xFF242428);
+        mTrackOffPaint.setColor(Color.parseColor("#1C202C"));
 
         // Lit glowing paints
         mHaloGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -165,8 +165,8 @@ public class RealmeGlyphView extends View {
 
         mNfcCoilPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mNfcCoilPaint.setStyle(Paint.Style.STROKE);
-        mNfcCoilPaint.setStrokeWidth(1.0f * context.getResources().getDisplayMetrics().density);
-        mNfcCoilPaint.setColor(0xFF1B1B1F);
+        mNfcCoilPaint.setStrokeWidth(1.2f);
+        mNfcCoilPaint.setColor(Color.parseColor("#181E29"));
 
         updateColorsFromManager();
     }
@@ -301,26 +301,30 @@ public class RealmeGlyphView extends View {
         fadeSegmentToResting(RealmeGlyphDriver.LED_ALL, 550);
     }
 
+    public boolean isUserTouching() {
+        return mActiveTouchSegment != 0;
+    }
+
     public void setSegmentIntensity(int segmentBitmask, float intensity, int color) {
         float val = Math.max(0f, Math.min(1f, intensity));
         if ((segmentBitmask & RealmeGlyphDriver.LED_A) != 0) {
             if (mAnimA != null) { mAnimA.cancel(); mAnimA = null; }
-            mIntensityA = val;
+            mIntensityA = ((mActiveTouchSegment & RealmeGlyphDriver.LED_A) != 0) ? 1.0f : val;
             if (color != 0) mColorA = color;
         }
         if ((segmentBitmask & RealmeGlyphDriver.LED_B) != 0) {
             if (mAnimB != null) { mAnimB.cancel(); mAnimB = null; }
-            mIntensityB = val;
+            mIntensityB = ((mActiveTouchSegment & RealmeGlyphDriver.LED_B) != 0) ? 1.0f : val;
             if (color != 0) mColorB = color;
         }
         if ((segmentBitmask & RealmeGlyphDriver.LED_C) != 0) {
             if (mAnimC != null) { mAnimC.cancel(); mAnimC = null; }
-            mIntensityC = val;
+            mIntensityC = ((mActiveTouchSegment & RealmeGlyphDriver.LED_C) != 0) ? 1.0f : val;
             if (color != 0) mColorC = color;
         }
         if ((segmentBitmask & RealmeGlyphDriver.LED_D) != 0) {
             if (mAnimD != null) { mAnimD.cancel(); mAnimD = null; }
-            mIntensityD = val;
+            mIntensityD = ((mActiveTouchSegment & RealmeGlyphDriver.LED_D) != 0) ? 1.0f : val;
             if (color != 0) mColorD = color;
         }
         postInvalidateOnAnimation();
@@ -332,10 +336,11 @@ public class RealmeGlyphView extends View {
     }
 
     public void fadeSegmentToResting(int mask, int durationMs) {
-        if ((mask & RealmeGlyphDriver.LED_A) != 0) animateSegment(RealmeGlyphDriver.LED_A, mRestingIntensity, durationMs);
-        if ((mask & RealmeGlyphDriver.LED_B) != 0) animateSegment(RealmeGlyphDriver.LED_B, mRestingIntensity, durationMs);
-        if ((mask & RealmeGlyphDriver.LED_C) != 0) animateSegment(RealmeGlyphDriver.LED_C, mRestingIntensity, durationMs);
-        if ((mask & RealmeGlyphDriver.LED_D) != 0) animateSegment(RealmeGlyphDriver.LED_D, mRestingIntensity, durationMs);
+        int effectiveMask = mask & ~mActiveTouchSegment;
+        if ((effectiveMask & RealmeGlyphDriver.LED_A) != 0) animateSegment(RealmeGlyphDriver.LED_A, mRestingIntensity, durationMs);
+        if ((effectiveMask & RealmeGlyphDriver.LED_B) != 0) animateSegment(RealmeGlyphDriver.LED_B, mRestingIntensity, durationMs);
+        if ((effectiveMask & RealmeGlyphDriver.LED_C) != 0) animateSegment(RealmeGlyphDriver.LED_C, mRestingIntensity, durationMs);
+        if ((effectiveMask & RealmeGlyphDriver.LED_D) != 0) animateSegment(RealmeGlyphDriver.LED_D, mRestingIntensity, durationMs);
     }
 
     private void animateSegment(int segment, float targetIntensity, int durationMs) {
@@ -529,11 +534,9 @@ public class RealmeGlyphView extends View {
 
         if (mCardBounds.isEmpty()) return;
 
-        // 1. Transparent Camera Glass Window (Smoked Graphite Hardware Backplate)
-        float glassDensity = getResources().getDisplayMetrics().density;
-        float glassRadius = (mIsMiniPreview ? 10f : 16f) * glassDensity;
-        canvas.drawRoundRect(mCardBounds, glassRadius, glassRadius, mChassisBgPaint);
-        canvas.drawRoundRect(mCardBounds, glassRadius, glassRadius, mChassisBorderPaint);
+        // 1. Transparent Camera Glass Window (Dark Metallic Base)
+        canvas.drawRoundRect(mCardBounds, 24f, 24f, mChassisBgPaint);
+        canvas.drawRoundRect(mCardBounds, 24f, 24f, mChassisBorderPaint);
 
         if (mDeviceModel == DeviceModelManager.MODEL_GT_NEO_5) {
             // 2. NFC coil concentric rounded rectangles on glass (subtle)
@@ -553,7 +556,9 @@ public class RealmeGlyphView extends View {
             canvas.drawPath(mPathNeo5, mTrackOffPaint);
 
             // 4. GT Neo 5 lit glowing halo
-            float neoIntensity = Math.max(mIntensityA, Math.max(mIntensityB, Math.max(mIntensityC, mIntensityD)));
+            float neoIntensity = (mActiveTouchSegment != 0)
+                    ? 1.0f
+                    : Math.max(mIntensityA, Math.max(mIntensityB, Math.max(mIntensityC, mIntensityD)));
             drawSegmentGlow(canvas, mPathNeo5, mColorA, neoIntensity);
         } else {
             // 6. Realistic Unlit LED Diffuser Tracks (always visible at base)
@@ -569,11 +574,15 @@ public class RealmeGlyphView extends View {
             drawGapBracket(canvas, mHaloRight, mHaloTop + mCornerRadius + halfGap);
             drawGapBracket(canvas, mHaloRight, mHaloBottom - mCornerRadius - halfGap);
 
-            // 8. Lit Glowing Neon Segments
-            drawSegmentGlow(canvas, mPathA, mColorA, mIntensityA);
-            drawSegmentGlow(canvas, mPathB, mColorB, mIntensityB);
-            drawSegmentGlow(canvas, mPathC, mColorC, mIntensityC);
-            drawSegmentGlow(canvas, mPathD, mColorD, mIntensityD);
+            // 8. Lit Glowing Neon Segments (held segments stay continuously lit at 1.0f until release)
+            float drawA = ((mActiveTouchSegment & RealmeGlyphDriver.LED_A) != 0) ? 1.0f : mIntensityA;
+            float drawB = ((mActiveTouchSegment & RealmeGlyphDriver.LED_B) != 0) ? 1.0f : mIntensityB;
+            float drawC = ((mActiveTouchSegment & RealmeGlyphDriver.LED_C) != 0) ? 1.0f : mIntensityC;
+            float drawD = ((mActiveTouchSegment & RealmeGlyphDriver.LED_D) != 0) ? 1.0f : mIntensityD;
+            drawSegmentGlow(canvas, mPathA, mColorA, drawA);
+            drawSegmentGlow(canvas, mPathB, mColorB, drawB);
+            drawSegmentGlow(canvas, mPathC, mColorC, drawC);
+            drawSegmentGlow(canvas, mPathD, mColorD, drawD);
         }
     }
 
@@ -616,13 +625,14 @@ public class RealmeGlyphView extends View {
 
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
-                if (getParent() != null) {
-                    getParent().requestDisallowInterceptTouchEvent(true);
-                }
                 int hit = hitTest(x, y);
                 if (hit != 0) {
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
                     mActiveTouchSegment = hit;
                     handleSegmentTouch(hit, true);
+                    invalidate();
                     return true;
                 }
                 break;
@@ -633,13 +643,15 @@ public class RealmeGlyphView extends View {
                 }
                 int currentHit = hitTest(x, y);
                 if (currentHit != mActiveTouchSegment) {
-                    if (mActiveTouchSegment != 0) {
-                        handleSegmentTouch(mActiveTouchSegment, false);
-                    }
+                    int prev = mActiveTouchSegment;
                     mActiveTouchSegment = currentHit;
+                    if (prev != 0) {
+                        handleSegmentTouch(prev, false);
+                    }
                     if (currentHit != 0) {
                         handleSegmentTouch(currentHit, true);
                     }
+                    invalidate();
                 }
                 return true;
 
@@ -648,12 +660,14 @@ public class RealmeGlyphView extends View {
                 if (getParent() != null) {
                     getParent().requestDisallowInterceptTouchEvent(false);
                 }
-                if (mActiveTouchSegment != 0) {
-                    handleSegmentTouch(mActiveTouchSegment, false);
-                    mActiveTouchSegment = 0;
+                int prevHeld = mActiveTouchSegment;
+                mActiveTouchSegment = 0;
+                if (prevHeld != 0) {
+                    handleSegmentTouch(prevHeld, false);
                 }
                 fadeSegmentToResting(RealmeGlyphDriver.LED_ALL, 260);
                 RealmeGlyphDriver.turnOff();
+                invalidate();
                 return true;
         }
         return super.onTouchEvent(event);

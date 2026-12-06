@@ -8,31 +8,41 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 
 public class ModernSwitch extends View {
 
     private boolean isChecked = false;
     private float progress = 0.0f; // 0.0 (OFF) -> 1.0 (ON)
     private ValueAnimator animator;
+    private boolean mLegacyDesign = false;
 
     // Paints
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint trackBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
 
     private final RectF trackRect = new RectF();
     private final RectF borderRect = new RectF();
     private final float density;
 
-    // Graphite hardware switch tokens
-    private static final int COLOR_OFF_TRACK = 0xFF262629;
-    private static final int COLOR_OFF_BORDER = 0x1AEDEDED;
-    private static final int COLOR_THUMB_OFF = 0xFFA1A1A6;
+    // New design tokens
+    private static final int COLOR_OFF_TRACK_NEW = 0xFF262629;
+    private static final int COLOR_OFF_BORDER_NEW = 0x1AEDEDED;
+    private static final int COLOR_THUMB_OFF_NEW = 0xFFA1A1A6;
+
+    // Legacy v1.7.0 design tokens
+    private static final int COLOR_OFF_TRACK_LEGACY = 0xFF22242D;
+    private static final int COLOR_THUMB_LEGACY = 0xFFFFFFFF;
+    private static final int COLOR_SHADOW_LEGACY = 0x33000000;
+
     private static final int DEFAULT_ON_TRACK = 0xFFCCFF00;
     private int mOnColor = DEFAULT_ON_TRACK;
 
     private final ThemeManager.OnThemeChangeListener mThemeListener = (bgColor, accentColor) -> {
         mOnColor = accentColor;
+        mLegacyDesign = ThemeManager.isLegacyDesign(getContext());
         postInvalidate();
     };
 
@@ -54,14 +64,16 @@ public class ModernSwitch extends View {
         super(context, attrs, defStyleAttr);
         density = getResources().getDisplayMetrics().density;
         mOnColor = ThemeManager.getAccentColor(context);
+        mLegacyDesign = ThemeManager.isLegacyDesign(context);
 
         trackPaint.setStyle(Paint.Style.FILL);
         trackBorderPaint.setStyle(Paint.Style.STROKE);
         trackBorderPaint.setStrokeWidth(1.0f * density);
-        trackBorderPaint.setColor(COLOR_OFF_BORDER);
+        trackBorderPaint.setColor(COLOR_OFF_BORDER_NEW);
 
         thumbPaint.setStyle(Paint.Style.FILL);
-        thumbPaint.setColor(COLOR_THUMB_OFF);
+        shadowPaint.setStyle(Paint.Style.FILL);
+        shadowPaint.setColor(COLOR_SHADOW_LEGACY);
 
         setClickable(true);
         setFocusable(false);
@@ -71,6 +83,7 @@ public class ModernSwitch extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mOnColor = ThemeManager.getAccentColor(getContext());
+        mLegacyDesign = ThemeManager.isLegacyDesign(getContext());
         ThemeManager.addListener(mThemeListener);
     }
 
@@ -109,8 +122,8 @@ public class ModernSwitch extends View {
             }
             float target = checked ? 1.0f : 0.0f;
             animator = ValueAnimator.ofFloat(progress, target);
-            animator.setDuration(160);
-            animator.setInterpolator(ThemeManager.EASE_OUT);
+            animator.setDuration(mLegacyDesign ? 200 : 160);
+            animator.setInterpolator(mLegacyDesign ? new DecelerateInterpolator(1.8f) : ThemeManager.EASE_OUT);
             animator.addUpdateListener(animation -> {
                 progress = (float) animation.getAnimatedValue();
                 invalidate();
@@ -163,22 +176,22 @@ public class ModernSwitch extends View {
         float radius = h / 2f;
         trackRect.set(0, 0, w, h);
 
-        // 1. Track fill
-        int trackColor = blendColors(COLOR_OFF_TRACK, mOnColor, progress);
+        int offTrack = mLegacyDesign ? COLOR_OFF_TRACK_LEGACY : COLOR_OFF_TRACK_NEW;
+        int trackColor = blendColors(offTrack, mOnColor, progress);
         trackPaint.setColor(trackColor);
         canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
 
-        // 2. Crisp hairline border on OFF state (fades out cleanly as track activates)
-        float borderAlpha = (1.0f - progress) * Color.alpha(COLOR_OFF_BORDER);
-        if (borderAlpha > 1f) {
-            float halfStroke = 0.5f * density;
-            borderRect.set(halfStroke, halfStroke, w - halfStroke, h - halfStroke);
-            trackBorderPaint.setColor(Color.argb(Math.round(borderAlpha), 0xED, 0xED, 0xED));
-            canvas.drawRoundRect(borderRect, radius - halfStroke, radius - halfStroke, trackBorderPaint);
+        if (!mLegacyDesign) {
+            float borderAlpha = (1.0f - progress) * Color.alpha(COLOR_OFF_BORDER_NEW);
+            if (borderAlpha > 1f) {
+                float halfStroke = 0.5f * density;
+                borderRect.set(halfStroke, halfStroke, w - halfStroke, h - halfStroke);
+                trackBorderPaint.setColor(Color.argb(Math.round(borderAlpha), 0xED, 0xED, 0xED));
+                canvas.drawRoundRect(borderRect, radius - halfStroke, radius - halfStroke, trackBorderPaint);
+            }
         }
 
-        // 3. Thumb geometry (4dp inset, zero drop shadow)
-        float padding = 4.0f * density;
+        float padding = (mLegacyDesign ? 3.0f : 4.0f) * density;
         float thumbDiameter = Math.max(8f * density, h - (padding * 2f));
         float thumbRadius = thumbDiameter / 2f;
 
@@ -187,9 +200,15 @@ public class ModernSwitch extends View {
         float currentThumbCenterX = startX + (endX - startX) * progress;
         float centerY = h / 2f;
 
-        int onThumbColor = ThemeManager.getContrastTextColor(mOnColor);
-        thumbPaint.setColor(blendColors(COLOR_THUMB_OFF, onThumbColor, progress));
-        canvas.drawCircle(currentThumbCenterX, centerY, thumbRadius, thumbPaint);
+        if (mLegacyDesign) {
+            canvas.drawCircle(currentThumbCenterX, centerY + 1.0f * density, thumbRadius, shadowPaint);
+            thumbPaint.setColor(COLOR_THUMB_LEGACY);
+            canvas.drawCircle(currentThumbCenterX, centerY, thumbRadius, thumbPaint);
+        } else {
+            int onThumbColor = ThemeManager.getContrastTextColor(mOnColor);
+            thumbPaint.setColor(blendColors(COLOR_THUMB_OFF_NEW, onThumbColor, progress));
+            canvas.drawCircle(currentThumbCenterX, centerY, thumbRadius, thumbPaint);
+        }
     }
 
     private static int blendColors(int from, int to, float ratio) {

@@ -16,6 +16,8 @@ public class ThemeManager {
     private static final String PREFS_NAME = "pulse_theme_prefs";
     private static final String KEY_BG_COLOR = "theme_bg_color";
     private static final String KEY_ACCENT_COLOR = "theme_accent_color";
+    private static final String KEY_LEGACY_DESIGN = "theme_legacy_design";
+    private static final String KEY_LEGACY_SLIDERS = "theme_legacy_sliders";
 
     // Single motion easing curve across the entire interface: cubic-bezier(0.22, 1, 0.36, 1)
     public static final Interpolator EASE_OUT = new PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f);
@@ -23,6 +25,8 @@ public class ThemeManager {
     // Quiet hairline borders derived from #EDEDED at 8% and 14% opacity
     public static final int HAIRLINE_SUBTLE = 0x14EDEDED;
     public static final int HAIRLINE_STRONG = 0x24EDEDED;
+
+    private static volatile boolean sCachedLegacyDesign = false;
 
     public static class ColorOption {
         public final int color;
@@ -34,7 +38,7 @@ public class ThemeManager {
         }
     }
 
-    // Restrained dark hardware surfaces (low saturation, neutral graphite ramp by default)
+    // New design: restrained dark hardware surfaces
     public static final ColorOption[] BG_OPTIONS = new ColorOption[]{
             new ColorOption(0xFF141415, "Графит"),
             new ColorOption(0xFF0F0F10, "Глубокий графит"),
@@ -42,6 +46,16 @@ public class ThemeManager {
             new ColorOption(0xFF111317, "Ночной сланец"),
             new ColorOption(0xFF121514, "Базальт"),
             new ColorOption(0xFF151317, "Обсидиан")
+    };
+
+    // Classic v1.7.0 design: original dark slate surfaces
+    public static final ColorOption[] BG_OPTIONS_LEGACY = new ColorOption[]{
+            new ColorOption(0xFF08090C, "Глубокий черный"),
+            new ColorOption(0xFF12141A, "Темный графит"),
+            new ColorOption(0xFF0F172A, "Темный сланец"),
+            new ColorOption(0xFF18181B, "Обсидиан"),
+            new ColorOption(0xFF0A1C16, "Темный изумруд"),
+            new ColorOption(0xFF140E1C, "Космический")
     };
 
     // Preserves exact hex values mapped to launcher icon aliases
@@ -72,15 +86,67 @@ public class ThemeManager {
         sListeners.remove(listener);
     }
 
-    public static int getBackgroundColor(Context context) {
-        if (context == null) return BG_OPTIONS[0].color;
+    public static boolean isLegacyDesign(Context context) {
+        if (context == null) return sCachedLegacyDesign;
         SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        int saved = sp.getInt(KEY_BG_COLOR, BG_OPTIONS[0].color);
-        // Migrate legacy garish/bluish background presets cleanly onto the neutral hardware ramp
-        for (ColorOption opt : BG_OPTIONS) {
+        boolean legacy = sp.getBoolean(KEY_LEGACY_DESIGN, false);
+        sCachedLegacyDesign = legacy;
+        return legacy;
+    }
+
+    public static void setLegacyDesign(Context context, boolean legacy) {
+        if (context == null) return;
+        SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean prevLegacy = sp.getBoolean(KEY_LEGACY_DESIGN, false);
+        int currentBg = sp.getInt(KEY_BG_COLOR, (prevLegacy ? BG_OPTIONS_LEGACY[0].color : BG_OPTIONS[0].color));
+
+        // Map background slot index smoothly between new and legacy palettes
+        ColorOption[] oldOpts = prevLegacy ? BG_OPTIONS_LEGACY : BG_OPTIONS;
+        ColorOption[] newOpts = legacy ? BG_OPTIONS_LEGACY : BG_OPTIONS;
+        int idx = 0;
+        for (int i = 0; i < oldOpts.length; i++) {
+            if (oldOpts[i].color == currentBg) {
+                idx = i;
+                break;
+            }
+        }
+        int mappedBg = newOpts[Math.min(idx, newOpts.length - 1)].color;
+
+        sCachedLegacyDesign = legacy;
+        sp.edit()
+                .putBoolean(KEY_LEGACY_DESIGN, legacy)
+                .putInt(KEY_BG_COLOR, mappedBg)
+                .apply();
+        notifyListeners(mappedBg, getAccentColor(context));
+    }
+
+    public static boolean isLegacySliders(Context context) {
+        if (context == null) return false;
+        SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return sp.getBoolean(KEY_LEGACY_SLIDERS, false);
+    }
+
+    public static void setLegacySliders(Context context, boolean legacy) {
+        if (context == null) return;
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_LEGACY_SLIDERS, legacy).apply();
+        notifyListeners(getBackgroundColor(context), getAccentColor(context));
+    }
+
+    public static ColorOption[] getBgOptions(Context context) {
+        return isLegacyDesign(context) ? BG_OPTIONS_LEGACY : BG_OPTIONS;
+    }
+
+    public static int getBackgroundColor(Context context) {
+        if (context == null) return sCachedLegacyDesign ? BG_OPTIONS_LEGACY[0].color : BG_OPTIONS[0].color;
+        boolean legacy = isLegacyDesign(context);
+        ColorOption[] opts = legacy ? BG_OPTIONS_LEGACY : BG_OPTIONS;
+        SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        int saved = sp.getInt(KEY_BG_COLOR, opts[0].color);
+        for (ColorOption opt : opts) {
             if (opt.color == saved) return saved;
         }
-        return BG_OPTIONS[0].color;
+        return opts[0].color;
     }
 
     public static void setBackgroundColor(Context context, int color) {
@@ -168,6 +234,16 @@ public class ThemeManager {
     }
 
     public static int getCardBackgroundColor(int bgColor) {
+        return getCardBackgroundColor(bgColor, sCachedLegacyDesign);
+    }
+
+    public static int getCardBackgroundColor(int bgColor, boolean legacy) {
+        if (legacy) {
+            int r = Math.min(255, Color.red(bgColor) + 12);
+            int g = Math.min(255, Color.green(bgColor) + 14);
+            int b = Math.min(255, Color.blue(bgColor) + 20);
+            return Color.rgb(r, g, b);
+        }
         int r = Math.min(255, Color.red(bgColor) + 6);
         int g = Math.min(255, Color.green(bgColor) + 6);
         int b = Math.min(255, Color.blue(bgColor) + 7);
@@ -182,6 +258,16 @@ public class ThemeManager {
     }
 
     public static int getCardStrokeColor(int cardBgColor) {
+        return getCardStrokeColor(cardBgColor, sCachedLegacyDesign);
+    }
+
+    public static int getCardStrokeColor(int cardBgColor, boolean legacy) {
+        if (legacy) {
+            int r = Math.min(255, Color.red(cardBgColor) + 18);
+            int g = Math.min(255, Color.green(cardBgColor) + 20);
+            int b = Math.min(255, Color.blue(cardBgColor) + 26);
+            return Color.rgb(r, g, b);
+        }
         return HAIRLINE_SUBTLE;
     }
 

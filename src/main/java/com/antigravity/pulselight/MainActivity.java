@@ -33,6 +33,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -58,7 +59,6 @@ public class MainActivity extends Activity {
     private static final String TAG = "PulseLightHub";
     // Themeable Layout Containers
     private View layoutRoot;
-    private View layoutTopHeader;
     private View layoutNavBar;
     private View navTabsLayout;
     private View navTabIndicator;
@@ -74,9 +74,6 @@ public class MainActivity extends Activity {
     private View pageStudio;
     private View pageEngine;
 
-    // Header Views
-    private TextView tvPermStatus;
-
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     // --- Page 2: Glyph Studio ---
@@ -88,7 +85,6 @@ public class MainActivity extends Activity {
     private ModernSwitch switchRainbow;
     private boolean mIsCustomColorExpanded = false;
     private TextView btnPulseAll;
-    private TextView btnTurnOff;
 
     private SpectrumVisualizerView studioSpectrumVisualizer;
     private TextView btnModeFast, btnModeDeep;
@@ -178,6 +174,8 @@ public class MainActivity extends Activity {
     private TextView tvEngineStatusDesc;
     private SpectrumVisualizerView engineSpectrumVisualizer;
     private ThemePaletteView paletteBgColor, paletteAccentColor;
+    private ModernSwitch switchLegacyDesign;
+    private TextView btnSliderStyleNew, btnSliderStyleOld;
     private TextView tvSensitivityValue;
     private SeekBar seekSensitivity;
     private TextView tvDecayValue;
@@ -217,7 +215,6 @@ public class MainActivity extends Activity {
         setupEnginePage();
 
         RealmeGlyphDriver.init(this);
-        updateDriverStatusBadge();
 
         PulseLightingCoordinator.addAudioEngineStateListener(mAudioEngineListener);
 
@@ -254,7 +251,6 @@ public class MainActivity extends Activity {
         super.onResume();
         ThemeManager.updateAppIcon(this, ThemeManager.getAccentColor(this));
         applyThemeColors(ThemeManager.getBackgroundColor(this), ThemeManager.getAccentColor(this));
-        updateDriverStatusBadge();
         syncColorTargetUI();
         syncBluetoothDelayUI();
         updateEngineControls();
@@ -341,7 +337,7 @@ public class MainActivity extends Activity {
                     }
                 }
 
-                if (glyphVectorView != null && (mCurrentTab == 0 || mCurrentTab == 1)) {
+                if (glyphVectorView != null && (mCurrentTab == 0 || mCurrentTab == 1) && !glyphVectorView.isUserTouching()) {
                     if (result.activeLedMask != 0) {
                         glyphVectorView.setSegmentIntensity(result.activeLedMask, result.intensity, currentColor);
                     } else {
@@ -367,7 +363,6 @@ public class MainActivity extends Activity {
 
     private void initViews() {
         layoutRoot = findViewById(R.id.layout_root);
-        layoutTopHeader = findViewById(R.id.layout_top_header);
         layoutNavBar = findViewById(R.id.layout_nav_bar);
         navTabsLayout = findViewById(R.id.nav_tabs_layout);
         navTabIndicator = findViewById(R.id.nav_tab_indicator);
@@ -379,8 +374,6 @@ public class MainActivity extends Activity {
                 }
             });
         }
-
-        tvPermStatus = findViewById(R.id.tv_perm_status);
 
         navTabStudio = findViewById(R.id.nav_tab_studio);
         navTabEngine = findViewById(R.id.nav_tab_engine);
@@ -493,13 +486,23 @@ public class MainActivity extends Activity {
     private void animateTabSwitch(int oldIndex, int newIndex, boolean animate) {
         if (navTabsLayout == null || navTabIndicator == null) return;
 
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         int bgColor = ThemeManager.getBackgroundColor(this);
-        int raisedBg = ThemeManager.getRaisedSurfaceColor(bgColor);
-        int activeTextColor = getColor(R.color.text_white);
-        int inactiveTextColor = getColor(R.color.text_muted);
+        int accent = ThemeManager.getAccentColor(this);
+        int activeTextColor;
+        int inactiveTextColor;
 
-        // Nested radius math: 12dp outer container - 4dp padding = 8dp inner indicator
-        navTabIndicator.setBackground(ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_STRONG, 8, this));
+        if (legacy) {
+            activeTextColor = ThemeManager.getContrastTextColor(accent);
+            inactiveTextColor = getColor(R.color.text_secondary);
+            navTabIndicator.setBackground(ThemeManager.createPillDrawable(accent, 999, this));
+        } else {
+            int raisedBg = ThemeManager.getRaisedSurfaceColor(bgColor);
+            activeTextColor = getColor(R.color.text_white);
+            inactiveTextColor = getColor(R.color.text_muted);
+            // Nested radius math: 12dp outer container - 4dp padding = 8dp inner indicator
+            navTabIndicator.setBackground(ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_STRONG, 8, this));
+        }
 
         int usableWidth = navTabsLayout.getWidth() - navTabsLayout.getPaddingLeft() - navTabsLayout.getPaddingRight();
         if (usableWidth <= 0) {
@@ -525,11 +528,20 @@ public class MainActivity extends Activity {
         }
 
         TextView[] tabs = new TextView[]{navTabStudio, navTabEngine};
+        android.graphics.Typeface tabTf = legacy
+                ? android.graphics.Typeface.DEFAULT_BOLD
+                : android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
+        for (TextView tab : tabs) {
+            if (tab != null) {
+                tab.setTypeface(tabTf);
+            }
+        }
+
         if (animate) {
             navTabIndicator.animate()
                     .translationX(targetX)
-                    .setDuration(180)
-                    .setInterpolator(ThemeManager.EASE_OUT)
+                    .setDuration(legacy ? 220 : 180)
+                    .setInterpolator(legacy ? new DecelerateInterpolator(1.8f) : ThemeManager.EASE_OUT)
                     .start();
 
             for (int i = 0; i < tabs.length; i++) {
@@ -539,8 +551,19 @@ public class MainActivity extends Activity {
                 int fromColor = tab.getCurrentTextColor();
                 int toColor = isSelected ? activeTextColor : inactiveTextColor;
 
+                if (legacy && isSelected) {
+                    tab.setScaleX(0.92f);
+                    tab.setScaleY(0.92f);
+                    tab.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(220)
+                            .setInterpolator(new DecelerateInterpolator(1.8f))
+                            .start();
+                }
+
                 ValueAnimator colorAnim = ValueAnimator.ofObject(new ArgbEvaluator(), fromColor, toColor);
-                colorAnim.setDuration(180);
+                colorAnim.setDuration(legacy ? 200 : 180);
                 colorAnim.setInterpolator(ThemeManager.EASE_OUT);
                 colorAnim.addUpdateListener(anim -> tab.setTextColor((int) anim.getAnimatedValue()));
                 colorAnim.start();
@@ -552,20 +575,6 @@ public class MainActivity extends Activity {
                     tabs[i].setTextColor(i == newIndex ? activeTextColor : inactiveTextColor);
                 }
             }
-        }
-    }
-
-    private void updateDriverStatusBadge() {
-        int bgColor = ThemeManager.getBackgroundColor(this);
-        int cardBg = ThemeManager.getCardBackgroundColor(bgColor);
-        View statusChip = findViewById(R.id.layout_perm_status);
-        if (statusChip != null) {
-            statusChip.setBackground(ThemeManager.createCardDrawable(cardBg, ThemeManager.HAIRLINE_SUBTLE, 6, this));
-        }
-        if (tvPermStatus != null) {
-            tvPermStatus.setText("Активен");
-            tvPermStatus.setBackground(null);
-            tvPermStatus.setTextColor(getColor(R.color.text_secondary));
         }
     }
 
@@ -596,7 +605,6 @@ public class MainActivity extends Activity {
         setupAudioEngineSwitch();
         glyphVectorView = findViewById(R.id.glyph_vector_view);
         colorSliderPicker = findViewById(R.id.color_slider_view);
-        btnTurnOff = findViewById(R.id.btn_turn_off_hal);
 
         int currentDeviceModel = DeviceModelManager.getDeviceModel(this);
         if (glyphVectorView != null) {
@@ -667,17 +675,6 @@ public class MainActivity extends Activity {
                     if (GlyphColorManager.isRainbowMode(MainActivity.this)) return;
                     RealmeGlyphDriver.flashSegment(RealmeGlyphDriver.LED_ALL, color, 600);
                     applyTargetColor(color, true);
-                }
-            });
-        }
-
-        if (btnTurnOff != null) {
-            applyButtonFeedback(btnTurnOff);
-            btnTurnOff.setOnClickListener(v -> {
-                RealmeGlyphDriver.setAlwaysOn(false, 0);
-                RealmeGlyphDriver.turnOffImmediate();
-                if (glyphVectorView != null) {
-                    glyphVectorView.setPower(false);
                 }
             });
         }
@@ -1630,30 +1627,42 @@ public class MainActivity extends Activity {
         TextView btnCloseX = popupView.findViewById(R.id.btn_info_bubble_close_x);
         TextView btnOk = popupView.findViewById(R.id.btn_info_bubble_ok);
 
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         int bgColor = ThemeManager.getBackgroundColor(this);
-        int cardBgColor = ThemeManager.getCardBackgroundColor(bgColor);
+        int accentColor = ThemeManager.getAccentColor(this);
+        int cardBgColor = ThemeManager.getCardBackgroundColor(bgColor, legacy);
         int raisedBgColor = ThemeManager.getRaisedSurfaceColor(bgColor);
 
-        popupView.setBackground(ThemeManager.createCardDrawable(cardBgColor, ThemeManager.HAIRLINE_STRONG, 16, this));
+        if (legacy) {
+            int cardStrokeColor = ThemeManager.getCardStrokeColor(cardBgColor, true);
+            popupView.setBackground(ThemeManager.createCardDrawable(cardBgColor, cardStrokeColor, 20, this));
+        } else {
+            popupView.setBackground(ThemeManager.createCardDrawable(cardBgColor, ThemeManager.HAIRLINE_STRONG, 16, this));
+        }
 
         if (tvTitle != null) {
             tvTitle.setText(title);
-            tvTitle.setTextColor(getColor(R.color.text_white));
+            tvTitle.setTextColor(legacy ? accentColor : getColor(R.color.text_white));
         }
         if (tvDesc != null) tvDesc.setText(description);
 
         int maxWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
-        int cardWidth = Math.min(maxWidth, (int) (360 * getResources().getDisplayMetrics().density));
+        int cardWidth = Math.min(maxWidth, (int) ((legacy ? 380 : 360) * getResources().getDisplayMetrics().density));
         PopupWindow popup = new PopupWindow(popupView, cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setOutsideTouchable(true);
-        popup.setElevation(0.0f);
+        popup.setElevation(legacy ? 20.0f : 0.0f);
 
         View.OnClickListener dismissListener = v -> popup.dismiss();
         if (btnCloseX != null) btnCloseX.setOnClickListener(dismissListener);
         if (btnOk != null) {
-            btnOk.setBackground(ThemeManager.createCardDrawable(raisedBgColor, ThemeManager.HAIRLINE_SUBTLE, 8, this));
-            btnOk.setTextColor(getColor(R.color.text_white));
+            if (legacy) {
+                btnOk.setBackground(ThemeManager.createPillDrawable(accentColor, 999, this));
+                btnOk.setTextColor(ThemeManager.getContrastTextColor(accentColor));
+            } else {
+                btnOk.setBackground(ThemeManager.createCardDrawable(raisedBgColor, ThemeManager.HAIRLINE_SUBTLE, 8, this));
+                btnOk.setTextColor(getColor(R.color.text_white));
+            }
             applyButtonFeedback(btnOk);
             btnOk.setOnClickListener(dismissListener);
         }
@@ -1712,7 +1721,9 @@ public class MainActivity extends Activity {
         if (tvSelectedBandThreshVal != null) {
             if (threshEnabled) {
                 tvSelectedBandThreshVal.setText(Math.round(thresh * 100.0f) + "%");
-                tvSelectedBandThreshVal.setTextColor(getColor(R.color.text_white));
+                tvSelectedBandThreshVal.setTextColor(ThemeManager.isLegacyDesign(this)
+                        ? ThemeManager.getAccentColor(this)
+                        : getColor(R.color.text_white));
             } else {
                 tvSelectedBandThreshVal.setText("Выкл · " + Math.round(thresh * 100.0f) + "%");
                 tvSelectedBandThreshVal.setTextColor(getColor(R.color.text_muted));
@@ -2162,15 +2173,31 @@ public class MainActivity extends Activity {
 
     private void updatePill(TextView tv, boolean active) {
         if (tv == null) return;
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         int bgColor = ThemeManager.getBackgroundColor(this);
         if (active) {
             int accent = ThemeManager.getAccentColor(this);
-            tv.setBackground(ThemeManager.createActiveControlDrawable(bgColor, accent, 8, this));
-            tv.setTextColor(getColor(R.color.text_white));
+            if (legacy) {
+                tv.setBackground(ThemeManager.createPillDrawable(accent, 999, this));
+                tv.setTextColor(ThemeManager.getContrastTextColor(accent));
+            } else {
+                tv.setBackground(ThemeManager.createActiveControlDrawable(bgColor, accent, 8, this));
+                tv.setTextColor(getColor(R.color.text_white));
+            }
         } else {
-            tv.setBackground(ThemeManager.createInactiveControlDrawable(bgColor, 8, this));
+            if (legacy) {
+                tv.setBackground(ThemeManager.createPillDrawable(0xFF1C202A, 999, this));
+            } else {
+                tv.setBackground(ThemeManager.createInactiveControlDrawable(bgColor, 8, this));
+            }
             tv.setTextColor(getColor(R.color.text_secondary));
         }
+    }
+
+    private void updateSliderStyleButtons() {
+        boolean legacySliders = ThemeManager.isLegacySliders(this);
+        updatePill(btnSliderStyleNew, !legacySliders);
+        updatePill(btnSliderStyleOld, legacySliders);
     }
 
     private void setupAudioEngineSwitch() {
@@ -2184,8 +2211,10 @@ public class MainActivity extends Activity {
                     if (PulseAudioService.hasProjectionData()) {
                         PulseLightingCoordinator.activateAudio(this);
                         if (tvEngineStatusDesc != null) {
-                            tvEngineStatusDesc.setText("Аудио-движок активен • Системный звук");
-                            tvEngineStatusDesc.setTextColor(ThemeManager.getAccentColor(this));
+                            tvEngineStatusDesc.setText("Аудио-движок активен · системный звук");
+                            tvEngineStatusDesc.setTextColor(ThemeManager.isLegacyDesign(this)
+                                    ? ThemeManager.getAccentColor(this)
+                                    : getColor(R.color.text_white));
                         }
                     } else {
                         requestSystemAudioCapture();
@@ -2323,11 +2352,12 @@ public class MainActivity extends Activity {
         }
 
         updateEngineControls();
+        applyThemeColors(ThemeManager.getBackgroundColor(this), ThemeManager.getAccentColor(this));
     }
 
     private void setupThemeControls() {
         if (paletteBgColor != null) {
-            paletteBgColor.setOptions(ThemeManager.BG_OPTIONS, ThemeManager.getBackgroundColor(this));
+            paletteBgColor.setOptions(ThemeManager.getBgOptions(this), ThemeManager.getBackgroundColor(this));
             paletteBgColor.setOnColorSelectedListener((color, name) -> {
                 ThemeManager.setBackgroundColor(MainActivity.this, color);
                 applyThemeColors(color, ThemeManager.getAccentColor(MainActivity.this));
@@ -2345,7 +2375,38 @@ public class MainActivity extends Activity {
             });
         }
 
-        applyThemeColors(ThemeManager.getBackgroundColor(this), ThemeManager.getAccentColor(this));
+        switchLegacyDesign = findViewById(R.id.switch_legacy_design);
+        if (switchLegacyDesign != null) {
+            switchLegacyDesign.setChecked(ThemeManager.isLegacyDesign(this), false);
+            switchLegacyDesign.setOnCheckedChangeListener((view, isChecked) -> {
+                ThemeManager.setLegacyDesign(MainActivity.this, isChecked);
+                if (paletteBgColor != null) {
+                    paletteBgColor.setOptions(ThemeManager.getBgOptions(MainActivity.this),
+                            ThemeManager.getBackgroundColor(MainActivity.this));
+                }
+                applyThemeColors(ThemeManager.getBackgroundColor(MainActivity.this),
+                        ThemeManager.getAccentColor(MainActivity.this));
+            });
+        }
+
+        btnSliderStyleNew = findViewById(R.id.btn_slider_style_new);
+        btnSliderStyleOld = findViewById(R.id.btn_slider_style_old);
+        if (btnSliderStyleNew != null) {
+            applyButtonFeedback(btnSliderStyleNew);
+            btnSliderStyleNew.setOnClickListener(v -> {
+                ThemeManager.setLegacySliders(MainActivity.this, false);
+                updateSliderStyleButtons();
+                applySliderStyleToAllSeekBars(false, ThemeManager.getAccentColor(MainActivity.this));
+            });
+        }
+        if (btnSliderStyleOld != null) {
+            applyButtonFeedback(btnSliderStyleOld);
+            btnSliderStyleOld.setOnClickListener(v -> {
+                ThemeManager.setLegacySliders(MainActivity.this, true);
+                updateSliderStyleButtons();
+                applySliderStyleToAllSeekBars(true, ThemeManager.getAccentColor(MainActivity.this));
+            });
+        }
     }
 
     private void setupDeviceModelControls() {
@@ -2610,22 +2671,41 @@ public class MainActivity extends Activity {
 
     private void updateDeviceModelUI(int model, boolean pulseMain) {
         boolean isNeo5 = (model == DeviceModelManager.MODEL_GT_NEO_5);
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         int bgColor = ThemeManager.getBackgroundColor(this);
         int accentColor = ThemeManager.getAccentColor(this);
 
-        int deepestBg = ThemeManager.getDeepestSurfaceColor(bgColor);
-
-        if (btnModelGt5 != null) {
-            Drawable bgGt5 = isNeo5
-                    ? ThemeManager.createStrokedCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 1.0f, 10, this)
-                    : ThemeManager.createActiveControlDrawable(bgColor, accentColor, 10, this);
-            btnModelGt5.setBackground(bgGt5);
-        }
-        if (btnModelGtNeo5 != null) {
-            Drawable bgNeo5 = isNeo5
-                    ? ThemeManager.createActiveControlDrawable(bgColor, accentColor, 10, this)
-                    : ThemeManager.createStrokedCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 1.0f, 10, this);
-            btnModelGtNeo5.setBackground(bgNeo5);
+        if (legacy) {
+            int cardBgColor = ThemeManager.getCardBackgroundColor(bgColor, true);
+            int cardStrokeColor = ThemeManager.getCardStrokeColor(cardBgColor, true);
+            int activeBg = Color.parseColor("#161B26");
+            int inactiveBg = Color.parseColor("#11131A");
+            if (btnModelGt5 != null) {
+                Drawable bgGt5 = isNeo5
+                        ? ThemeManager.createStrokedCardDrawable(inactiveBg, cardStrokeColor, 1.0f, 12, this)
+                        : ThemeManager.createStrokedCardDrawable(activeBg, accentColor, 1.8f, 12, this);
+                btnModelGt5.setBackground(bgGt5);
+            }
+            if (btnModelGtNeo5 != null) {
+                Drawable bgNeo5 = isNeo5
+                        ? ThemeManager.createStrokedCardDrawable(activeBg, accentColor, 1.8f, 12, this)
+                        : ThemeManager.createStrokedCardDrawable(inactiveBg, cardStrokeColor, 1.0f, 12, this);
+                btnModelGtNeo5.setBackground(bgNeo5);
+            }
+        } else {
+            int deepestBg = ThemeManager.getDeepestSurfaceColor(bgColor);
+            if (btnModelGt5 != null) {
+                Drawable bgGt5 = isNeo5
+                        ? ThemeManager.createStrokedCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 1.0f, 10, this)
+                        : ThemeManager.createActiveControlDrawable(bgColor, accentColor, 10, this);
+                btnModelGt5.setBackground(bgGt5);
+            }
+            if (btnModelGtNeo5 != null) {
+                Drawable bgNeo5 = isNeo5
+                        ? ThemeManager.createActiveControlDrawable(bgColor, accentColor, 10, this)
+                        : ThemeManager.createStrokedCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 1.0f, 10, this);
+                btnModelGtNeo5.setBackground(bgNeo5);
+            }
         }
 
         if (previewGlyphGt5 != null) {
@@ -2721,6 +2801,9 @@ public class MainActivity extends Activity {
     }
 
     private void applyThemeColors(int bgColor, int accentColor) {
+        boolean legacy = ThemeManager.isLegacyDesign(this);
+        boolean legacySliders = ThemeManager.isLegacySliders(this);
+
         // 1. System status bar, nav bar & decor view
         if (getWindow() != null) {
             getWindow().getDecorView().setBackgroundColor(bgColor);
@@ -2730,7 +2813,6 @@ public class MainActivity extends Activity {
 
         // 2. Main screen surfaces
         if (layoutRoot != null) layoutRoot.setBackgroundColor(bgColor);
-        if (layoutTopHeader != null) layoutTopHeader.setBackgroundColor(bgColor);
         if (layoutNavBar != null) layoutNavBar.setBackgroundColor(bgColor);
         if (pageContainer != null) pageContainer.setBackgroundColor(bgColor);
         if (pageStudio != null) pageStudio.setBackgroundColor(bgColor);
@@ -2738,43 +2820,61 @@ public class MainActivity extends Activity {
         if (pageEngine != null) pageEngine.setBackgroundColor(bgColor);
         if (pageEngineInner != null) pageEngineInner.setBackgroundColor(Color.TRANSPARENT);
 
-        // 3. Neutral graphite surface steps + 8% hairlines
+        // 3. Surface steps & card theming (v1.7.0 classic vs new graphite)
         int deepestBg = ThemeManager.getDeepestSurfaceColor(bgColor);
-        int cardBgColor = ThemeManager.getCardBackgroundColor(bgColor);
+        int cardBgColor = ThemeManager.getCardBackgroundColor(bgColor, legacy);
         int raisedBgColor = ThemeManager.getRaisedSurfaceColor(bgColor);
-        int cardStrokeColor = ThemeManager.getCardStrokeColor(cardBgColor);
-        applyCardTheming(layoutRoot, cardBgColor, cardStrokeColor);
+        int cardStrokeColor = ThemeManager.getCardStrokeColor(cardBgColor, legacy);
+        applyCardTheming(layoutRoot, cardBgColor, cardStrokeColor, legacy ? 22 : 16);
 
         if (navTabsLayout != null) {
-            navTabsLayout.setBackground(ThemeManager.createCardDrawable(deepestBg, cardStrokeColor, 12, this));
+            navTabsLayout.setBackground(legacy
+                    ? ThemeManager.createCardDrawable(cardBgColor, cardStrokeColor, 14, this)
+                    : ThemeManager.createCardDrawable(deepestBg, cardStrokeColor, 12, this));
         }
         if (layoutPresetDropdown != null) {
-            layoutPresetDropdown.setBackground(ThemeManager.createCardDrawable(raisedBgColor, cardStrokeColor, 10, this));
+            layoutPresetDropdown.setBackground(legacy
+                    ? ThemeManager.createCardDrawable(cardBgColor, cardStrokeColor, 14, this)
+                    : ThemeManager.createCardDrawable(raisedBgColor, cardStrokeColor, 10, this));
         }
         if (containerDeepMode != null) {
-            containerDeepMode.setBackground(ThemeManager.createCardDrawable(deepestBg, cardStrokeColor, 10, this));
+            containerDeepMode.setBackground(legacy
+                    ? ThemeManager.createCardDrawable(0xFF12141A, cardStrokeColor, 14, this)
+                    : ThemeManager.createCardDrawable(deepestBg, cardStrokeColor, 10, this));
         }
 
-        // Secondary buttons stay quiet raised surfaces with 8dp radius
+        // Secondary buttons
         View[] secondaryButtons = new View[]{
-                btnToggleCustomColor, btnTurnOff, btnRandomConfig, btnResetDefaults,
+                btnToggleCustomColor, btnRandomConfig, btnResetDefaults,
                 btnStudioExportPreset, btnStudioImportPreset
         };
         for (View btn : secondaryButtons) {
             if (btn != null) {
-                btn.setBackground(ThemeManager.createCardDrawable(raisedBgColor, cardStrokeColor, 8, this));
+                btn.setBackground(legacy
+                        ? ThemeManager.createPillDrawable(0xFF1C202A, 14, this)
+                        : ThemeManager.createCardDrawable(raisedBgColor, cardStrokeColor, 8, this));
             }
         }
         if (btnRandomConfig != null) {
-            btnRandomConfig.setTextColor(getColor(R.color.text_white));
+            btnRandomConfig.setTextColor(legacy ? accentColor : getColor(R.color.text_white));
         }
 
-        // QS tile cards follow deepest nested surface step
+        // QS tile cards and icons
         int[] tileCardIds = new int[]{ R.id.btn_add_tile_engine, R.id.btn_add_tile_glow, R.id.btn_add_tile_breathe };
         for (int id : tileCardIds) {
             View tile = findViewById(id);
             if (tile != null) {
-                tile.setBackground(ThemeManager.createCardDrawable(deepestBg, cardStrokeColor, 10, this));
+                tile.setBackground(legacy
+                        ? ThemeManager.createCardDrawable(0xFF11131A, 0xFF222836, 12, this)
+                        : ThemeManager.createCardDrawable(deepestBg, cardStrokeColor, 10, this));
+            }
+        }
+        int[] tileIconIds = new int[]{ R.id.iv_tile_engine_icon, R.id.iv_tile_glow_icon, R.id.iv_tile_breathe_icon };
+        int tileIconColor = legacy ? accentColor : getColor(R.color.text_secondary);
+        for (int id : tileIconIds) {
+            View iv = findViewById(id);
+            if (iv instanceof android.widget.ImageView) {
+                ((android.widget.ImageView) iv).setImageTintList(ColorStateList.valueOf(tileIconColor));
             }
         }
 
@@ -2790,38 +2890,45 @@ public class MainActivity extends Activity {
             updatePill(btnSpecWide, specMode == AudioAnalyzer.SPECTRUM_MODE_WIDE);
         }
 
-        // Primary CTAs: restrained single accent with WCAG >= 4.5:1 contrast ink and 8dp control radius
+        if (switchLegacyDesign != null && switchLegacyDesign.isChecked() != legacy) {
+            switchLegacyDesign.setChecked(legacy, false);
+        }
+        updateSliderStyleButtons();
+
+        // Primary CTAs
+        int ctaRadius = legacy ? 999 : 8;
         if (btnAutoCalibrate != null) {
-            btnAutoCalibrate.setBackground(ThemeManager.createPillDrawable(accentColor, 8, this));
+            btnAutoCalibrate.setBackground(ThemeManager.createPillDrawable(accentColor, ctaRadius, this));
             btnAutoCalibrate.setTextColor(ThemeManager.getContrastTextColor(accentColor));
         }
         if (btnStudioAddPreset != null) {
-            btnStudioAddPreset.setBackground(ThemeManager.createPillDrawable(accentColor, 8, this));
+            btnStudioAddPreset.setBackground(ThemeManager.createPillDrawable(accentColor, ctaRadius, this));
             btnStudioAddPreset.setTextColor(ThemeManager.getContrastTextColor(accentColor));
         }
 
-        tintAllSeekBars(accentColor);
+        applySliderStyleToAllSeekBars(legacySliders, accentColor);
 
         if (studioSpectrumVisualizer != null) {
+            studioSpectrumVisualizer.applyDesignStyle(legacy);
             studioSpectrumVisualizer.setBarColor(accentColor);
         }
         if (engineSpectrumVisualizer != null) {
+            engineSpectrumVisualizer.applyDesignStyle(legacy);
             engineSpectrumVisualizer.setBarColor(accentColor);
         }
 
         updatePresetDropdownUI();
-        updateDriverStatusBadge();
-        updateAccentElements(accentColor);
-        applyAccentTheming(layoutRoot, accentColor);
+        updateAccentElements(accentColor, legacy);
+        applyAccentTheming(layoutRoot, accentColor, legacy);
         updateStudioPatternsUI();
         updateDeviceModelUI(DeviceModelManager.getDeviceModel(this), false);
     }
 
-    private void applyAccentTheming(View view, int accentColor) {
+    private void applyAccentTheming(View view, int accentColor, boolean legacy) {
         if (view == null) return;
         Object tag = view.getTag();
         if ("accent_pill".equals(tag)) {
-            view.setBackground(ThemeManager.createPillDrawable(accentColor, 8, this));
+            view.setBackground(ThemeManager.createPillDrawable(accentColor, legacy ? 999 : 8, this));
             if (view instanceof TextView) {
                 ((TextView) view).setTextColor(ThemeManager.getContrastTextColor(accentColor));
             }
@@ -2829,26 +2936,26 @@ public class MainActivity extends Activity {
         if (view instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                applyAccentTheming(vg.getChildAt(i), accentColor);
+                applyAccentTheming(vg.getChildAt(i), accentColor, legacy);
             }
         }
     }
 
-    private void applyCardTheming(View view, int cardBgColor, int cardStrokeColor) {
+    private void applyCardTheming(View view, int cardBgColor, int cardStrokeColor, float radiusDp) {
         if (view == null) return;
         Object tag = view.getTag();
         if ("themed_card".equals(tag)) {
-            view.setBackground(ThemeManager.createCardDrawable(cardBgColor, cardStrokeColor, 16, this));
+            view.setBackground(ThemeManager.createCardDrawable(cardBgColor, cardStrokeColor, radiusDp, this));
         }
         if (view instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                applyCardTheming(vg.getChildAt(i), cardBgColor, cardStrokeColor);
+                applyCardTheming(vg.getChildAt(i), cardBgColor, cardStrokeColor, radiusDp);
             }
         }
     }
 
-    private void tintAllSeekBars(int accentColor) {
+    private void applySliderStyleToAllSeekBars(boolean legacySliders, int accentColor) {
         SeekBar[] seekBars = new SeekBar[]{
                 seekDiagramInterval, seekSpectrumGain, seekBandGain, seekBandThresh,
                 seekGlyphMinTime, seekGlyphMaxTime, seekLoudnessGate,
@@ -2856,24 +2963,61 @@ public class MainActivity extends Activity {
                 seekBluetoothDelay,
                 seekBreatheInterval, seekBreatheDuration
         };
+        float dp = getResources().getDisplayMetrics().density;
+        int padPx = Math.round((legacySliders ? 10f : 8f) * dp);
+        int trackRes = legacySliders ? R.drawable.seek_legacy_track : R.drawable.seek_thick_track;
+        int thumbRes = legacySliders ? R.drawable.seek_legacy_thumb : R.drawable.seek_thick_thumb;
+
         for (SeekBar sb : seekBars) {
             if (sb == null) continue;
-            Drawable progressDrawable = sb.getProgressDrawable();
-            if (progressDrawable instanceof LayerDrawable) {
-                LayerDrawable ld = (LayerDrawable) progressDrawable.mutate();
-                Drawable progressItem = ld.findDrawableByLayerId(android.R.id.progress);
-                if (progressItem != null) {
-                    progressItem.setTint(accentColor);
+            int currentProgress = sb.getProgress();
+            int currentMax = sb.getMax();
+            int level = (currentMax > 0) ? Math.round((currentProgress / (float) currentMax) * 10000f) : 0;
+
+            Drawable oldTrack = sb.getProgressDrawable();
+            android.graphics.Rect oldBounds = (oldTrack != null) ? new android.graphics.Rect(oldTrack.getBounds()) : null;
+
+            Drawable newTrack = getDrawable(trackRes);
+            if (newTrack != null) {
+                newTrack = newTrack.mutate();
+                if (newTrack instanceof LayerDrawable) {
+                    LayerDrawable ld = (LayerDrawable) newTrack;
+                    Drawable progressItem = ld.findDrawableByLayerId(android.R.id.progress);
+                    if (progressItem != null) {
+                        progressItem.setTint(accentColor);
+                        progressItem.setLevel(level);
+                    }
+                } else {
+                    newTrack.setTint(accentColor);
+                    newTrack.setLevel(level);
                 }
-            } else if (progressDrawable != null) {
-                progressDrawable.mutate().setTint(accentColor);
+                sb.setProgressDrawable(newTrack);
+                if (oldBounds != null && !oldBounds.isEmpty()) {
+                    newTrack.setBounds(oldBounds);
+                }
             }
-            // Keep tactile hardware thumb crisp off-white with dark contrast ring (no neon wash)
+
+            Drawable newThumb = getDrawable(thumbRes);
+            if (newThumb != null) {
+                newThumb = newThumb.mutate();
+                if (legacySliders) {
+                    newThumb.setTint(accentColor);
+                }
+                sb.setThumb(newThumb);
+            }
+
+            sb.setPadding(padPx, sb.getPaddingTop(), padPx, sb.getPaddingBottom());
+            sb.setThumbOffset(padPx);
+            sb.setSplitTrack(false);
+            sb.invalidate();
         }
     }
 
-    private void updateAccentElements(int accentColor) {
-        // Telemetry readouts stay clean tabular primary text; info triggers stay muted secondary role
+    private void updateAccentElements(int accentColor, boolean legacy) {
+        int primaryText = getColor(R.color.text_white);
+        int mutedText = getColor(R.color.text_muted);
+
+        // Telemetry readouts: accent in legacy v1.7.0, crisp primary tabular text in new design
         TextView[] telemetryViews = new TextView[]{
                 tvSelectedBandGainVal, tvSensitivityValue,
                 tvDecayValue, tvGlyphMinTimeVal, tvGlyphMaxTimeVal, tvLoudnessGateVal,
@@ -2881,16 +3025,36 @@ public class MainActivity extends Activity {
                 tvSpectrumGainVal, tvBluetoothDelayValue,
                 tvBreatheIntervalVal, tvBreatheDurationVal
         };
-        int primaryText = getColor(R.color.text_white);
+        int telemetryColor = legacy ? accentColor : primaryText;
         for (TextView tv : telemetryViews) {
             if (tv != null) {
-                tv.setTextColor(primaryText);
+                tv.setTextColor(telemetryColor);
             }
         }
+        if (tvSelectedBandThreshVal != null && mAudioAnalyzer != null) {
+            tvSelectedBandThreshVal.setTextColor(mAudioAnalyzer.isEnableBandThreshold() ? telemetryColor : mutedText);
+        }
 
-        int mutedText = getColor(R.color.text_muted);
+        // Section tag headers: ALL-CAPS bold accent in legacy vs sentence-case primary medium in new
+        android.graphics.Typeface tfMedium = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
+        int[] cardTagIds = new int[]{
+                R.id.tag_bluetooth_delay, R.id.tag_presets, R.id.tag_spectrum,
+                R.id.tag_quick_triggers, R.id.tag_glyph_time, R.id.tag_filter_dynamics,
+                R.id.tag_device_model, R.id.tag_live_spectrum, R.id.tag_detection_decay,
+                R.id.tag_screen_mirror, R.id.tag_qs_tiles, R.id.tag_theme,
+                R.id.tag_modules_thresholds
+        };
+        for (int id : cardTagIds) {
+            styleSectionTag(findViewById(id), legacy, accentColor, primaryText, tfMedium, 15f);
+        }
+        styleSectionTag(findViewById(R.id.tag_breathe_settings), legacy, accentColor, primaryText, tfMedium, 14f);
+        int[] subTagIds = new int[]{ R.id.tag_band_enabled, R.id.tag_band_pattern, R.id.tag_neo5_band_reaction };
+        for (int id : subTagIds) {
+            styleSectionTag(findViewById(id), legacy, accentColor, primaryText, tfMedium, 13f);
+        }
+
         if (tvPresetDropdownArrow != null) {
-            tvPresetDropdownArrow.setTextColor(mutedText);
+            tvPresetDropdownArrow.setTextColor(legacy ? accentColor : mutedText);
         }
 
         int[] infoIds = new int[]{
@@ -2906,12 +3070,37 @@ public class MainActivity extends Activity {
         for (int id : infoIds) {
             TextView btn = findViewById(id);
             if (btn != null) {
-                btn.setTextColor(mutedText);
+                if (legacy) {
+                    btn.setBackground(ThemeManager.createPillDrawable(0xFF1A1E29, 999, this));
+                    btn.setTextColor(accentColor);
+                } else {
+                    btn.setBackgroundResource(R.drawable.bg_info_button);
+                    btn.setTextColor(mutedText);
+                }
             }
         }
 
         if (tvEngineStatusDesc != null && AudioAnalyzer.isEngineEnabled(this)) {
-            tvEngineStatusDesc.setTextColor(primaryText);
+            tvEngineStatusDesc.setTextColor(legacy ? accentColor : primaryText);
+        }
+    }
+
+    private void styleSectionTag(View view, boolean legacy, int accentColor, int primaryText,
+                                 android.graphics.Typeface tfMedium, float newSizeSp) {
+        if (!(view instanceof TextView)) return;
+        TextView tv = (TextView) view;
+        if (legacy) {
+            tv.setTextColor(accentColor);
+            tv.setAllCaps(true);
+            tv.setLetterSpacing(0.08f);
+            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f);
+        } else {
+            tv.setTextColor(primaryText);
+            tv.setAllCaps(false);
+            tv.setLetterSpacing(0.0f);
+            tv.setTypeface(tfMedium);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, newSizeSp);
         }
     }
 
@@ -2923,13 +3112,20 @@ public class MainActivity extends Activity {
             preset = AudioPresetManager.createStandartPreset();
         }
         tvPresetDropdownName.setText(preset.name);
+        boolean legacy = ThemeManager.isLegacyDesign(this);
+        int accent = ThemeManager.getAccentColor(this);
         int mutedColor = getColor(R.color.text_muted);
         if (tvPresetDropdownBadge != null) {
-            tvPresetDropdownBadge.setText(preset.isBuiltIn ? "Встроенный" : "Свой");
-            tvPresetDropdownBadge.setTextColor(mutedColor);
+            if (legacy) {
+                tvPresetDropdownBadge.setText(preset.isBuiltIn ? "ВСТРОЕННЫЙ" : "ПОЛЬЗОВАТЕЛЬСКИЙ");
+                tvPresetDropdownBadge.setTextColor(accent);
+            } else {
+                tvPresetDropdownBadge.setText(preset.isBuiltIn ? "Встроенный" : "Свой");
+                tvPresetDropdownBadge.setTextColor(mutedColor);
+            }
         }
         if (tvPresetDropdownArrow != null) {
-            tvPresetDropdownArrow.setTextColor(mutedColor);
+            tvPresetDropdownArrow.setTextColor(legacy ? accent : mutedColor);
         }
     }
 
@@ -2951,21 +3147,27 @@ public class MainActivity extends Activity {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
 
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         int bgColor = ThemeManager.getBackgroundColor(this);
         int deepestBg = ThemeManager.getDeepestSurfaceColor(bgColor);
-        int cardBg = ThemeManager.getCardBackgroundColor(bgColor);
+        int cardBg = ThemeManager.getCardBackgroundColor(bgColor, legacy);
+        int cardStroke = ThemeManager.getCardStrokeColor(cardBg, legacy);
         int raisedBg = ThemeManager.getRaisedSurfaceColor(bgColor);
         int accent = ThemeManager.getAccentColor(this);
-        dialogView.setBackground(ThemeManager.createCardDrawable(cardBg, ThemeManager.HAIRLINE_STRONG, 16, this));
+        dialogView.setBackground(legacy
+                ? ThemeManager.createCardDrawable(cardBg, cardStroke, 20, this)
+                : ThemeManager.createCardDrawable(cardBg, ThemeManager.HAIRLINE_STRONG, 16, this));
 
         TextView tvPresetTag = dialogView.findViewById(R.id.tv_preset_dialog_tag);
         if (tvPresetTag != null) {
-            tvPresetTag.setTextColor(getColor(R.color.text_muted));
+            tvPresetTag.setTextColor(legacy ? accent : getColor(R.color.text_muted));
         }
 
         View layoutPresetTabs = dialogView.findViewById(R.id.layout_preset_tabs);
         if (layoutPresetTabs != null) {
-            layoutPresetTabs.setBackground(ThemeManager.createCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 10, this));
+            layoutPresetTabs.setBackground(legacy
+                    ? ThemeManager.createCardDrawable(0xFF141720, cardStroke, 12, this)
+                    : ThemeManager.createCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 10, this));
         }
 
         View btnClose = dialogView.findViewById(R.id.btn_preset_dialog_close_x);
@@ -3008,17 +3210,23 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.MATCH_PARENT);
-                    lp.setMargins(0, 0, (int) (8 * dp), 0);
+                    lp.setMargins(0, 0, (int) ((legacy ? 6 : 8) * dp), 0);
                     chipView.setLayoutParams(lp);
                     chipView.setPadding((int) (12 * dp), 0, (int) (12 * dp), 0);
                     chipView.setGravity(Gravity.CENTER);
                     chipView.setText(genreName);
-                    chipView.setTextSize(12);
-                    chipView.setTypeface(isSelected ? tfMedium : tfRegular);
-                    chipView.setTextColor(isSelected ? getColor(R.color.text_white) : getColor(R.color.text_secondary));
-                    chipView.setBackground(isSelected
-                            ? ThemeManager.createActiveControlDrawable(bgColor, accent, 6, MainActivity.this)
-                            : ThemeManager.createCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 6, MainActivity.this));
+                    chipView.setTextSize(legacy ? 11 : 12);
+                    if (legacy) {
+                        chipView.setTypeface(null, isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                        chipView.setTextColor(isSelected ? ThemeManager.getContrastTextColor(accent) : getColor(R.color.text_secondary));
+                        chipView.setBackground(ThemeManager.createPillDrawable(isSelected ? accent : cardBg, 12, MainActivity.this));
+                    } else {
+                        chipView.setTypeface(isSelected ? tfMedium : tfRegular);
+                        chipView.setTextColor(isSelected ? getColor(R.color.text_white) : getColor(R.color.text_secondary));
+                        chipView.setBackground(isSelected
+                                ? ThemeManager.createActiveControlDrawable(bgColor, accent, 6, MainActivity.this)
+                                : ThemeManager.createCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 6, MainActivity.this));
+                    }
                     chipView.setClickable(true);
                     chipView.setFocusable(true);
                     applyButtonFeedback(chipView);
@@ -3036,14 +3244,25 @@ public class MainActivity extends Activity {
 
         Runnable updateTabsUI = () -> {
             boolean isStd = (mPresetTabMode == PRESET_TAB_STANDARD);
-            // Nested radius math: 10dp tab bar - 4dp padding = 6dp active tab
-            if (btnTabStandard != null) {
-                btnTabStandard.setBackground(isStd ? ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_STRONG, 6, this) : null);
-                btnTabStandard.setTextColor(isStd ? getColor(R.color.text_white) : getColor(R.color.text_muted));
-            }
-            if (btnTabUser != null) {
-                btnTabUser.setBackground(!isStd ? ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_STRONG, 6, this) : null);
-                btnTabUser.setTextColor(!isStd ? getColor(R.color.text_white) : getColor(R.color.text_muted));
+            if (legacy) {
+                if (btnTabStandard != null) {
+                    btnTabStandard.setBackground(isStd ? ThemeManager.createPillDrawable(accent, 10, this) : null);
+                    btnTabStandard.setTextColor(isStd ? ThemeManager.getContrastTextColor(accent) : getColor(R.color.text_secondary));
+                }
+                if (btnTabUser != null) {
+                    btnTabUser.setBackground(!isStd ? ThemeManager.createPillDrawable(accent, 10, this) : null);
+                    btnTabUser.setTextColor(!isStd ? ThemeManager.getContrastTextColor(accent) : getColor(R.color.text_secondary));
+                }
+            } else {
+                // Nested radius math: 10dp tab bar - 4dp padding = 6dp active tab
+                if (btnTabStandard != null) {
+                    btnTabStandard.setBackground(isStd ? ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_STRONG, 6, this) : null);
+                    btnTabStandard.setTextColor(isStd ? getColor(R.color.text_white) : getColor(R.color.text_muted));
+                }
+                if (btnTabUser != null) {
+                    btnTabUser.setBackground(!isStd ? ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_STRONG, 6, this) : null);
+                    btnTabUser.setTextColor(!isStd ? getColor(R.color.text_white) : getColor(R.color.text_muted));
+                }
             }
             if (scrollChips != null) {
                 scrollChips.setVisibility(isStd ? View.VISIBLE : View.GONE);
@@ -3072,9 +3291,11 @@ public class MainActivity extends Activity {
 
         View btnRandom = dialogView.findViewById(R.id.btn_dialog_random_preset);
         if (btnRandom != null) {
-            btnRandom.setBackground(ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
+            btnRandom.setBackground(legacy
+                    ? ThemeManager.createPillDrawable(0xFF1C202A, 14, this)
+                    : ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
             if (btnRandom instanceof TextView) {
-                ((TextView) btnRandom).setTextColor(getColor(R.color.text_white));
+                ((TextView) btnRandom).setTextColor(legacy ? accent : getColor(R.color.text_white));
             }
             applyButtonFeedback(btnRandom);
             btnRandom.setOnClickListener(v -> {
@@ -3092,7 +3313,7 @@ public class MainActivity extends Activity {
 
         View btnAdd = dialogView.findViewById(R.id.btn_dialog_add_preset);
         if (btnAdd != null) {
-            btnAdd.setBackground(ThemeManager.createPillDrawable(accent, 8, this));
+            btnAdd.setBackground(ThemeManager.createPillDrawable(accent, legacy ? 999 : 8, this));
             if (btnAdd instanceof TextView) {
                 ((TextView) btnAdd).setTextColor(ThemeManager.getContrastTextColor(accent));
             }
@@ -3105,14 +3326,18 @@ public class MainActivity extends Activity {
 
         View btnExport = dialogView.findViewById(R.id.btn_dialog_export_preset);
         if (btnExport != null) {
-            btnExport.setBackground(ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
+            btnExport.setBackground(legacy
+                    ? ThemeManager.createPillDrawable(0xFF1C202A, 14, this)
+                    : ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
             applyButtonFeedback(btnExport);
             btnExport.setOnClickListener(v -> exportActivePresetToClipboard());
         }
 
         View btnImport = dialogView.findViewById(R.id.btn_dialog_import_preset);
         if (btnImport != null) {
-            btnImport.setBackground(ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
+            btnImport.setBackground(legacy
+                    ? ThemeManager.createPillDrawable(0xFF1C202A, 14, this)
+                    : ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
             applyButtonFeedback(btnImport);
             btnImport.setOnClickListener(v -> {
                 dialog.dismiss();
@@ -3136,9 +3361,12 @@ public class MainActivity extends Activity {
             rawList = AudioPresetManager.getBuiltInPresets(model);
         }
 
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         float dp = getResources().getDisplayMetrics().density;
         int bgColor = ThemeManager.getBackgroundColor(this);
         int deepestBg = ThemeManager.getDeepestSurfaceColor(bgColor);
+        int cardBg = ThemeManager.getCardBackgroundColor(bgColor, legacy);
+        int cardStroke = ThemeManager.getCardStrokeColor(cardBg, legacy);
         int accent = ThemeManager.getAccentColor(this);
         android.graphics.Typeface tfMedium = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
         android.graphics.Typeface tfRegular = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
@@ -3204,9 +3432,15 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams.MATCH_PARENT, (int) (56 * dp));
             rowLp.setMargins(0, 0, 0, (int) (8 * dp));
             row.setLayoutParams(rowLp);
-            row.setBackground(isActive
-                    ? ThemeManager.createActiveControlDrawable(bgColor, accent, 10, this)
-                    : ThemeManager.createCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 10, this));
+            if (legacy) {
+                row.setBackground(isActive
+                        ? ThemeManager.createStrokedCardDrawable(0xFF161B26, accent, 1.5f, 14, this)
+                        : ThemeManager.createCardDrawable(0xFF12151E, cardStroke, 14, this));
+            } else {
+                row.setBackground(isActive
+                        ? ThemeManager.createActiveControlDrawable(bgColor, accent, 10, this)
+                        : ThemeManager.createCardDrawable(deepestBg, ThemeManager.HAIRLINE_SUBTLE, 10, this));
+            }
             row.setPadding((int) (16 * dp), 0, (int) (16 * dp), 0);
             row.setClickable(true);
             row.setFocusable(true);
@@ -3229,7 +3463,7 @@ public class MainActivity extends Activity {
             TextView tvName = new TextView(this);
             tvName.setText(p.name);
             tvName.setTextSize(14);
-            tvName.setTypeface(tfMedium);
+            tvName.setTypeface(legacy ? android.graphics.Typeface.DEFAULT_BOLD : tfMedium);
             tvName.setTextColor(getColor(R.color.text_white));
             infoCol.addView(tvName);
 
@@ -3257,7 +3491,7 @@ public class MainActivity extends Activity {
 
             TextView tvBadge = new TextView(this);
             tvBadge.setText(badgeText);
-            tvBadge.setTextColor(getColor(R.color.text_muted));
+            tvBadge.setTextColor(legacy ? getColor(R.color.text_secondary) : getColor(R.color.text_muted));
             tvBadge.setTypeface(tfRegular);
             tvBadge.setTextSize(12);
             infoCol.addView(tvBadge);
@@ -3267,8 +3501,8 @@ public class MainActivity extends Activity {
             if (isActive) {
                 TextView tvCheck = new TextView(this);
                 tvCheck.setText("✓");
-                tvCheck.setTextSize(15);
-                tvCheck.setTypeface(tfMedium);
+                tvCheck.setTextSize(legacy ? 16 : 15);
+                tvCheck.setTypeface(legacy ? android.graphics.Typeface.DEFAULT_BOLD : tfMedium);
                 tvCheck.setTextColor(accent);
                 tvCheck.setPadding((int) (8 * dp), 0, (int) (4 * dp), 0);
                 row.addView(tvCheck);
@@ -3278,7 +3512,7 @@ public class MainActivity extends Activity {
                 TextView btnDel = new TextView(this);
                 btnDel.setText("✕");
                 btnDel.setTextSize(13);
-                btnDel.setTextColor(getColor(R.color.text_muted));
+                btnDel.setTextColor(legacy ? getColor(R.color.text_secondary) : getColor(R.color.text_muted));
                 btnDel.setPadding((int) (8 * dp), (int) (8 * dp), (int) (4 * dp), (int) (8 * dp));
                 btnDel.setClickable(true);
                 btnDel.setFocusable(true);
@@ -3317,15 +3551,19 @@ public class MainActivity extends Activity {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
 
+        boolean legacy = ThemeManager.isLegacyDesign(this);
         int bgColor = ThemeManager.getBackgroundColor(this);
-        int cardBg = ThemeManager.getCardBackgroundColor(bgColor);
+        int cardBg = ThemeManager.getCardBackgroundColor(bgColor, legacy);
+        int cardStroke = ThemeManager.getCardStrokeColor(cardBg, legacy);
         int raisedBg = ThemeManager.getRaisedSurfaceColor(bgColor);
         int accent = ThemeManager.getAccentColor(this);
-        dialogView.setBackground(ThemeManager.createCardDrawable(cardBg, ThemeManager.HAIRLINE_STRONG, 16, this));
+        dialogView.setBackground(legacy
+                ? ThemeManager.createCardDrawable(cardBg, cardStroke, 20, this)
+                : ThemeManager.createCardDrawable(cardBg, ThemeManager.HAIRLINE_STRONG, 16, this));
 
         TextView tvCalibTag = dialogView.findViewById(R.id.tv_calib_dialog_tag);
         if (tvCalibTag != null) {
-            tvCalibTag.setTextColor(getColor(R.color.text_muted));
+            tvCalibTag.setTextColor(legacy ? accent : getColor(R.color.text_muted));
         }
 
         View btnClose = dialogView.findViewById(R.id.btn_calib_dialog_close_x);
@@ -3417,13 +3655,15 @@ public class MainActivity extends Activity {
 
         View btnCancel = dialogView.findViewById(R.id.btn_dialog_cancel_calib);
         if (btnCancel != null) {
-            btnCancel.setBackground(ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
+            btnCancel.setBackground(legacy
+                    ? ThemeManager.createPillDrawable(0xFF1C202A, 14, this)
+                    : ThemeManager.createCardDrawable(raisedBg, ThemeManager.HAIRLINE_SUBTLE, 8, this));
             applyButtonFeedback(btnCancel);
             btnCancel.setOnClickListener(v -> dialog.dismiss());
         }
 
         if (btnStart != null) {
-            btnStart.setBackground(ThemeManager.createPillDrawable(accent, 8, this));
+            btnStart.setBackground(ThemeManager.createPillDrawable(accent, legacy ? 14 : 8, this));
             if (btnStart instanceof TextView) {
                 ((TextView) btnStart).setTextColor(ThemeManager.getContrastTextColor(accent));
             }
@@ -3797,7 +4037,9 @@ public class MainActivity extends Activity {
         if (tvEngineStatusDesc != null) {
             if (isEngineOn) {
                 tvEngineStatusDesc.setText("Аудио-движок активен · системный звук");
-                tvEngineStatusDesc.setTextColor(getColor(R.color.text_white));
+                tvEngineStatusDesc.setTextColor(ThemeManager.isLegacyDesign(this)
+                        ? ThemeManager.getAccentColor(this)
+                        : getColor(R.color.text_white));
             } else {
                 tvEngineStatusDesc.setText("Аудио-движок выключен");
                 tvEngineStatusDesc.setTextColor(getColor(R.color.text_muted));
@@ -3863,7 +4105,9 @@ public class MainActivity extends Activity {
                 mIsUpdatingEngineUI = false;
                 if (tvEngineStatusDesc != null) {
                     tvEngineStatusDesc.setText("Аудио-движок активен · системный звук");
-                    tvEngineStatusDesc.setTextColor(getColor(R.color.text_white));
+                    tvEngineStatusDesc.setTextColor(ThemeManager.isLegacyDesign(this)
+                            ? ThemeManager.getAccentColor(this)
+                            : getColor(R.color.text_white));
                 }
             } else {
                 mIsUpdatingEngineUI = true;

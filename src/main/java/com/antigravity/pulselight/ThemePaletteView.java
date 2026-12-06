@@ -40,14 +40,43 @@ public class ThemePaletteView extends View {
         init();
     }
 
+    private final ThemeManager.OnThemeChangeListener mThemeListener = (bgColor, accentColor) -> {
+        applyDesignStyle();
+        postInvalidate();
+    };
+
     private void init() {
         mStrokePaint.setStyle(Paint.Style.STROKE);
-        mStrokePaint.setColor(0x24EDEDED);
-        mStrokePaint.setStrokeWidth(dp(1.0f));
-
         mIndicatorPaint.setStyle(Paint.Style.STROKE);
-        mIndicatorPaint.setStrokeWidth(dp(1.5f));
-        mIndicatorPaint.setColor(0xFFEDEDED);
+        applyDesignStyle();
+    }
+
+    private void applyDesignStyle() {
+        boolean legacy = ThemeManager.isLegacyDesign(getContext());
+        if (legacy) {
+            mStrokePaint.setColor(0xFF2C3242);
+            mStrokePaint.setStrokeWidth(dp(1.5f));
+            mIndicatorPaint.setStrokeWidth(dp(2.5f));
+            mIndicatorPaint.setColor(0xFFFFFFFF);
+        } else {
+            mStrokePaint.setColor(0x24EDEDED);
+            mStrokePaint.setStrokeWidth(dp(1.0f));
+            mIndicatorPaint.setStrokeWidth(dp(1.5f));
+            mIndicatorPaint.setColor(0xFFEDEDED);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        applyDesignStyle();
+        ThemeManager.addListener(mThemeListener);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        ThemeManager.removeListener(mThemeListener);
     }
 
     public void setOptions(ThemeManager.ColorOption[] options, int selectedColor) {
@@ -122,6 +151,7 @@ public class ThemePaletteView extends View {
         super.onDraw(canvas);
         if (mOptions.length == 0) return;
 
+        boolean legacy = ThemeManager.isLegacyDesign(getContext());
         int count = mOptions.length;
         float w = getWidth();
         float h = getHeight();
@@ -129,7 +159,7 @@ public class ThemePaletteView extends View {
         float availableWidth = w - padding * 2;
         float itemWidth = availableWidth / count;
         float itemHeight = h - padding * 2;
-        float radius = Math.min(itemWidth, itemHeight) * 0.38f;
+        float radius = Math.min(itemWidth, itemHeight) * (legacy ? 0.42f : 0.38f);
 
         for (int i = 0; i < count; i++) {
             float cx = padding + itemWidth * i + itemWidth / 2f;
@@ -145,6 +175,15 @@ public class ThemePaletteView extends View {
             float activeFrac = Math.max(scale, (i == mSelectedIndex ? 1f : 0f));
             if (activeFrac > 0.01f) {
                 float ringRadius = radius + dp(3.5f) * activeFrac;
+                if (legacy) {
+                    int optCol = mOptions[i].color;
+                    boolean isWhiteish = android.graphics.Color.red(optCol) > 230
+                            && android.graphics.Color.green(optCol) > 230
+                            && android.graphics.Color.blue(optCol) > 230;
+                    mIndicatorPaint.setColor(isWhiteish ? 0xFF00F0FF : 0xFFFFFFFF);
+                } else {
+                    mIndicatorPaint.setColor(0xFFEDEDED);
+                }
                 mIndicatorPaint.setAlpha((int) (235 * activeFrac));
                 canvas.drawCircle(cx, cy, ringRadius, mIndicatorPaint);
             }

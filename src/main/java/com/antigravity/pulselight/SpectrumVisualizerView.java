@@ -32,7 +32,9 @@ public class SpectrumVisualizerView extends View {
     private final float[] mNarrowHitFlash = new float[4];
     private final float[] mNarrowThresholds = new float[]{0.52f, 0.48f, 0.48f, 0.48f};
     private final boolean[] mNarrowEnabled = new boolean[]{true, true, true, true};
-    private static final String[] NARROW_LABELS = new String[]{"Sub", "Kick", "Snare", "Treb"};
+    private static final String[] NARROW_LABELS_NEW = new String[]{"Sub", "Kick", "Snare", "Treb"};
+    private static final String[] NARROW_LABELS_LEGACY = new String[]{"SUB", "KICK", "SNARE", "TREB"};
+    private boolean mLegacyDesign = false;
 
     // Wide 12 bands (Musical Logarithmic Scale 22 Hz - 16.5 kHz)
     private final float[] mWideLevels = new float[12];
@@ -62,6 +64,7 @@ public class SpectrumVisualizerView extends View {
     private final Path mSplinePath = new Path();
 
     private final ThemeManager.OnThemeChangeListener mThemeListener = (bgColor, accentColor) -> {
+        applyDesignStyle(ThemeManager.isLegacyDesign(getContext()));
         setBarColor(accentColor);
     };
 
@@ -83,6 +86,7 @@ public class SpectrumVisualizerView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        applyDesignStyle(ThemeManager.isLegacyDesign(getContext()));
         setBarColor(ThemeManager.getAccentColor(getContext()));
         ThemeManager.addListener(mThemeListener);
     }
@@ -107,7 +111,6 @@ public class SpectrumVisualizerView extends View {
 
         mBgBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mBgBarPaint.setStyle(Paint.Style.FILL);
-        mBgBarPaint.setColor(0xFF202023);
 
         mGridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mGridPaint.setStyle(Paint.Style.STROKE);
@@ -116,35 +119,58 @@ public class SpectrumVisualizerView extends View {
 
         mCurvePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mCurvePaint.setStyle(Paint.Style.STROKE);
-        mCurvePaint.setStrokeWidth(1.6f * density);
         mCurvePaint.setColor(mBarColor);
         mCurvePaint.setStrokeCap(Paint.Cap.ROUND);
         mCurvePaint.setStrokeJoin(Paint.Join.ROUND);
 
         mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mTextPaint.setColor(0xFF85858B);
-        mTextPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
         mTextPaint.setTextAlign(Paint.Align.CENTER);
-        mTextPaint.setLetterSpacing(0.0f);
 
         mHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mHighlightPaint.setStyle(Paint.Style.STROKE);
-        mHighlightPaint.setStrokeWidth(1.25f * density);
-        mHighlightPaint.setColor(0xFFEDEDED);
 
         mHitFlashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mHitFlashPaint.setStyle(Paint.Style.FILL);
-        mHitFlashPaint.setColor(0xFFEDEDED);
 
         mPeakPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mPeakPaint.setStyle(Paint.Style.FILL);
-        mPeakPaint.setColor(0xFFEDEDED);
 
         mThreshPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mThreshPaint.setStyle(Paint.Style.STROKE);
-        mThreshPaint.setStrokeWidth(1.5f * density);
         mThreshPaint.setStrokeCap(Paint.Cap.ROUND);
-        mThreshPaint.setColor(0xFFEDEDED);
+
+        applyDesignStyle(ThemeManager.isLegacyDesign(getContext()));
+    }
+
+    public void applyDesignStyle(boolean legacy) {
+        mLegacyDesign = legacy;
+        float density = getResources().getDisplayMetrics().density;
+        if (legacy) {
+            mBgBarPaint.setColor(Color.parseColor("#151821"));
+            mCurvePaint.setStrokeWidth(2.8f * density);
+            mTextPaint.setColor(Color.parseColor("#8E909A"));
+            mTextPaint.setTypeface(android.graphics.Typeface.DEFAULT);
+            mTextPaint.setLetterSpacing(0.06f);
+            mHighlightPaint.setStrokeWidth(2.0f * density);
+            mHighlightPaint.setColor(Color.WHITE);
+            mHitFlashPaint.setColor(Color.WHITE);
+            mPeakPaint.setColor(Color.WHITE);
+            mThreshPaint.setStrokeWidth(1.6f * density);
+            mThreshPaint.setColor(Color.WHITE);
+        } else {
+            mBgBarPaint.setColor(0xFF202023);
+            mCurvePaint.setStrokeWidth(1.6f * density);
+            mTextPaint.setColor(0xFF85858B);
+            mTextPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
+            mTextPaint.setLetterSpacing(0.0f);
+            mHighlightPaint.setStrokeWidth(1.25f * density);
+            mHighlightPaint.setColor(0xFFEDEDED);
+            mHitFlashPaint.setColor(0xFFEDEDED);
+            mPeakPaint.setColor(0xFFEDEDED);
+            mThreshPaint.setStrokeWidth(1.5f * density);
+            mThreshPaint.setColor(0xFFEDEDED);
+        }
+        postInvalidateOnAnimation();
     }
 
     public void setOnBandSelectedListener(OnBandSelectedListener listener) {
@@ -343,7 +369,7 @@ public class SpectrumVisualizerView extends View {
 
         boolean isWide = (mMode != MODE_NARROW);
         int count = isWide ? 12 : 4;
-        String[] labels = isWide ? WIDE_LABELS : NARROW_LABELS;
+        String[] labels = isWide ? WIDE_LABELS : (mLegacyDesign ? NARROW_LABELS_LEGACY : NARROW_LABELS_NEW);
         float[] levels = isWide ? mWideLevels : mNarrowLevels;
         float[] targets = isWide ? mWideTarget : mNarrowTarget;
         float[] peaks = isWide ? mWidePeaks : mNarrowPeaks;
@@ -352,11 +378,11 @@ public class SpectrumVisualizerView extends View {
 
         float totalSpace = w * 0.94f;
         float stepX = totalSpace / count;
-        float barWidth = stepX * (isWide ? 0.58f : 0.70f);
+        float barWidth = stepX * (mLegacyDesign ? (isWide ? 0.60f : 0.72f) : (isWide ? 0.58f : 0.70f));
         float startX = (w - totalSpace) / 2f + (stepX - barWidth) / 2f;
-        float barRadius = 4f * density;
+        float barRadius = (mLegacyDesign ? 6f : 4f) * density;
 
-        mTextPaint.setTextSize((isWide ? 9.0f : 11.5f) * getResources().getDisplayMetrics().scaledDensity);
+        mTextPaint.setTextSize((isWide ? (mLegacyDesign ? 8.2f : 9.0f) : 11.5f) * getResources().getDisplayMetrics().scaledDensity);
 
         boolean needRedraw = false;
 
@@ -401,18 +427,20 @@ public class SpectrumVisualizerView extends View {
             }
         }
 
-        // Calibrated muted studio grid lines at 25%, 50%, 75%
+        // Calibrated muted studio grid lines at 25%, 50%, 75% (new design only)
         float gridLeft = startX;
         float gridRight = startX + (count - 1) * stepX + barWidth;
-        for (int g = 1; g <= 3; g++) {
-            float gy = barBottom - (barMaxHeight * (g * 0.25f));
-            canvas.drawLine(gridLeft, gy, gridRight, gy, mGridPaint);
+        if (!mLegacyDesign) {
+            for (int g = 1; g <= 3; g++) {
+                float gy = barBottom - (barMaxHeight * (g * 0.25f));
+                canvas.drawLine(gridLeft, gy, gridRight, gy, mGridPaint);
+            }
         }
 
         // Subtle 100% reference horizon when overdrive headroom (> 100%) is active
         if (viewScale > 1.05f) {
             float y100 = barBottom - ((1.0f / viewScale) * barMaxHeight);
-            mThreshPaint.setAlpha(55);
+            mThreshPaint.setAlpha(mLegacyDesign ? 45 : 55);
             canvas.drawLine(gridLeft, y100, gridRight, y100, mThreshPaint);
         }
 
@@ -433,14 +461,17 @@ public class SpectrumVisualizerView extends View {
             boolean isSelected = (i == mSelectedBand);
 
             // Background slot
-            mBgBarPaint.setAlpha(isColEnabled ? 255 : 110);
+            mBgBarPaint.setAlpha(isColEnabled ? 255 : (mLegacyDesign ? 95 : 110));
             mBarRect.set(barLeft, barBottom - barMaxHeight, barRight, barBottom);
             canvas.drawRoundRect(mBarRect, barRadius, barRadius, mBgBarPaint);
 
-            // Active bar (quiet graphite if disabled, restrained 85% alpha if enabled, 100% if selected)
+            // Active bar
             if (scaledLevel > 0.015f) {
                 mBarRect.set(barLeft, barTop, barRight, barBottom);
-                if (!isColEnabled) {
+                if (mLegacyDesign) {
+                    mBarPaint.setAlpha(isColEnabled ? 255 : 115);
+                    canvas.drawRoundRect(mBarRect, barRadius, barRadius, mBarPaint);
+                } else if (!isColEnabled) {
                     canvas.drawRoundRect(mBarRect, barRadius, barRadius, mDisabledBarPaint);
                 } else {
                     mBarPaint.setAlpha(isSelected ? 255 : 215);
@@ -450,7 +481,7 @@ public class SpectrumVisualizerView extends View {
 
             // Live hit flash overlay on trigger moment
             if (isColEnabled && hitFlashes[i] > 0.02f) {
-                mHitFlashPaint.setAlpha((int) (180 * hitFlashes[i]));
+                mHitFlashPaint.setAlpha((int) ((mLegacyDesign ? 200 : 180) * hitFlashes[i]));
                 float flashTop = Math.min(barTop, barBottom - Math.max(6f * density, scaledLevel * barMaxHeight));
                 mBarRect.set(barLeft, flashTop, barRight, barBottom);
                 canvas.drawRoundRect(mBarRect, barRadius, barRadius, mHitFlashPaint);
@@ -460,7 +491,7 @@ public class SpectrumVisualizerView extends View {
             if (isColEnabled && peaks[i] > 0.04f) {
                 float peakY = barBottom - (peaks[i] * barMaxHeight);
                 float capH = 2.0f * density;
-                mPeakPaint.setAlpha(hitFlashes[i] > 0.1f ? 255 : 185);
+                mPeakPaint.setAlpha(hitFlashes[i] > 0.1f ? 255 : (mLegacyDesign ? 210 : 185));
                 mBarRect.set(barLeft + 1f * density, Math.max(16f, peakY - capH), barRight - 1f * density, Math.max(16f + capH, peakY));
                 canvas.drawRoundRect(mBarRect, 1.0f * density, 1.0f * density, mPeakPaint);
             }
@@ -469,21 +500,27 @@ public class SpectrumVisualizerView extends View {
             if (mShowThresholds && isColEnabled) {
                 float tVal = Math.max(0.02f, Math.min(0.98f, (thresholds[i] * mVisualGain) / viewScale));
                 float ty = barBottom - (tVal * barMaxHeight);
-                mThreshPaint.setAlpha(isSelected ? 245 : 110);
+                mThreshPaint.setAlpha(isSelected ? (mLegacyDesign ? 255 : 245) : (mLegacyDesign ? 120 : 110));
                 canvas.drawLine(barLeft + 1.5f * density, ty, barRight - 1.5f * density, ty, mThreshPaint);
             }
 
-            // Selected band hairline frame (nested radius: 4dp bar + 2dp inset = 6dp)
+            // Selected band frame
             if (isSelected) {
-                mHighlightPaint.setAlpha(isColEnabled ? 220 : 95);
+                mHighlightPaint.setAlpha(isColEnabled ? (mLegacyDesign ? 255 : 220) : (mLegacyDesign ? 115 : 95));
                 mBarRect.set(barLeft - 2f * density, barBottom - barMaxHeight - 2f * density,
                         barRight + 2f * density, barBottom + 2f * density);
-                canvas.drawRoundRect(mBarRect, 6f * density, 6f * density, mHighlightPaint);
+                float frameRadius = (mLegacyDesign ? 8f : 6f) * density;
+                canvas.drawRoundRect(mBarRect, frameRadius, frameRadius, mHighlightPaint);
                 mHighlightPaint.setAlpha(255);
             }
 
-            mTextPaint.setColor(isSelected ? 0xFFEDEDED : 0xFF85858B);
-            mTextPaint.setAlpha(isColEnabled ? 255 : 105);
+            if (mLegacyDesign) {
+                mTextPaint.setColor(0xFF8E909A);
+                mTextPaint.setAlpha(isColEnabled ? 255 : 110);
+            } else {
+                mTextPaint.setColor(isSelected ? 0xFFEDEDED : 0xFF85858B);
+                mTextPaint.setAlpha(isColEnabled ? 255 : 105);
+            }
             canvas.drawText(labels[i], cx, h - 4f, mTextPaint);
         }
         mBgBarPaint.setAlpha(255);
@@ -508,7 +545,7 @@ public class SpectrumVisualizerView extends View {
                 mSplinePath.cubicTo(cx1, cy1, cx2, cy2, x2, y2);
             }
 
-            mCurvePaint.setAlpha(135);
+            mCurvePaint.setAlpha(mLegacyDesign ? 155 : 135);
             canvas.drawPath(mSplinePath, mCurvePaint);
             mCurvePaint.setAlpha(255);
         }
